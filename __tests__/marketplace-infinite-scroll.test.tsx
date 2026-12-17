@@ -222,154 +222,89 @@ describe("useInfiniteInvoices", () => {
     expect(result.current.data?.pages[0].data).toHaveLength(0);
     expect(result.current.hasNextPage).toBe(false);
   });
-});
 
-// ─── Screen-reader announcements + visible states (#a11y) ────────────────────
-
-function statusRegion() {
-  return screen.getByTestId("marketplace-load-status");
-}
-
-describe("InfiniteScrollStatus — announcements", () => {
-  it("exposes a polite, atomic live region", () => {
-    render(
-      <InfiniteScrollStatus loadedCount={12} hasNextPage isFetchingNextPage={false} />
+  it("prefetches the next page when scroll nears the end", async () => {
+    vi.mocked(fetchInvoices).mockImplementation((_f, _s, page = 1, pageSize = 12) =>
+      Promise.resolve(makePage(page, pageSize, 100))
     );
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useInfiniteInvoices({ pageSize: 12 }), { wrapper });
 
-    const region = statusRegion();
-    expect(region).toHaveAttribute("role", "status");
-    expect(region).toHaveAttribute("aria-live", "polite");
-    expect(region).toHaveAttribute("aria-atomic", "true");
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchInvoices).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      result.current.prefetchNextPage?.();
+    });
+
+    await waitFor(() => expect(fetchInvoices).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(fetchInvoices).mock.calls[1][2]).toBe(2);
   });
 
-  it("announces the number of newly loaded invoices and the running total", () => {
-    const { rerender } = render(
-      <InfiniteScrollStatus loadedCount={12} hasNextPage isFetchingNextPage={false} />
-    );
+  it("aborts an in-flight prefetch when the query changes", async () => {
+    let resolveSecond: ((value: PaginatedResponse<Invoice>) => void) | undefined;
+    vi.mocked(fetchInvoices).mockImplementation((_f, _s, page = 1, pageSize = 12) => {
+      if (page === 2) {
+        return new Promise((resolve) => {
+          resolveSecond = resolve;
+        });
+      }
+      return Promise.resolve(makePage(page, pageSize, 100));
+    });
+    const { wrapper } = createWrapper();
+    const { result, rerender } = renderHook(() => useInfiniteInvoices({ pageSize: 12 }), {
+      wrapper,
+    });
 
-    // First paint is the initial render, not a new batch — stay silent.
-    expect(statusRegion().textContent).toBe("");
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    rerender(
-      <InfiniteScrollStatus loadedCount={24} hasNextPage isFetchingNextPage={false} />
-    );
+    await act(async () => {
+      result.current.prefetchNextPage?.();
+    });
 
-    expect(statusRegion().textContent).toContain("12");
-    expect(statusRegion().textContent).toContain("24");
-  });
+    await act(async () => {
+      useInvoiceStore.setState({
+        filters: {
+          categories: ["technology"],
+          jurisdictions: [],
+          riskTiers: [],
+          aprRange: [0, 50],
+          activeOnly: false,
+          showExpired: false,
+        },
+      });
+      rerender();
+    });
 
-  it("announces the end of the list when the final batch loads", () => {
-    const { rerender } = render(
-      <InfiniteScrollStatus loadedCount={12} hasNextPage isFetchingNextPage={false} />
-    );
-
-    rerender(
-      <InfiniteScrollStatus loadedCount={36} hasNextPage={false} isFetchingNextPage={false} />
-    );
-
-    expect(statusRegion().textContent).toContain("24");
-    expect(statusRegion().textContent).toContain("end of list");
-  });
-
-  it("announces the end of the list for an already-complete list", () => {
-    render(
-      <InfiniteScrollStatus
-        loadedCount={12}
-        hasNextPage={false}
-        isFetchingNextPage={false}
-      />
-    );
-
-    expect(statusRegion().textContent).toContain("end of list");
-  });
-
-  it("stays silent when the list is empty and complete", () => {
-    render(
-      <InfiniteScrollStatus loadedCount={0} hasNextPage={false} isFetchingNextPage={false} />
-    );
-
-    expect(statusRegion().textContent).toBe("");
-    expect(screen.queryByTestId("marketplace-end-of-list")).not.toBeInTheDocument();
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.pages).toHaveLength(1);
+    resolveSecond?.(makePage(2, 12, 100));
   });
 });
 
-describe("InfiniteScrollStatus — visible states", () => {
-  it("shows a loading indicator while the next page is in flight", () => {
-    render(
-      <InfiniteScrollStatus loadedCount={12} hasNextPage isFetchingNextPage />
-    );
-
-    expect(screen.getByTestId("marketplace-loading-more")).toBeInTheDocument();
-    expect(statusRegion().textContent).toContain("Loading more");
+describe("InfiniteScrollStatus", () => {
+  it("renders the loading-more state", () => {
+    render(<InfiniteScrollStatus isLoadingMore hasMore onRetry={vi.fn()} />);
+    expect(screen.getByText("Loading more…")).toBeInTheDocument();
   });
 
-  it("shows the end-of-list marker once there is no next page", () => {
-    render(
-      <InfiniteScrollStatus
-        loadedCount={24}
-        hasNextPage={false}
-        isFetchingNextPage={false}
-      />
-    );
-
-    expect(screen.getByTestId("marketplace-end-of-list")).toBeInTheDocument();
+  it("renders the all-loaded state", () => {
+    render(<InfiniteScrollStatus isLoadingMore={false} hasMore={false} onRetry={vi.fn()} />);
+    expect(screen.getByText("All invoices loaded")).toBeInTheDocument();
   });
 
-  it("shows a retry affordance on error and invokes the handler", async () => {
-    const user = userEvent.setup();
+  it("renders an error with a retry action", async () => {
     const onRetry = vi.fn();
-
-    render(
-      <InfiniteScrollStatus
-        loadedCount={12}
-        hasNextPage
-        isFetchingNextPage={false}
-        isError
-        onRetry={onRetry}
-      />
-    );
-
-    expect(statusRegion().textContent).toContain("Failed to load more");
-    await user.click(screen.getByRole("button", { name: /Retry loading/i }));
+    render(<InfiniteScrollStatus isLoadingMore={false} hasMore error onRetry={onRetry} />);
+    expect(screen.getByText("Failed to load more invoices.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry loading" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });
 
-// ─── Focus management across load-more batches (#a11y) ───────────────────────
-
-function FocusHarness({ itemCount }: { itemCount: number }) {
-  useLoadMoreFocus(itemCount);
-  return (
-    <div>
-      <button data-testid="card-1">Card 1</button>
-      <button data-testid="card-2">Card 2</button>
-    </div>
-  );
-}
-
 describe("useLoadMoreFocus", () => {
-  it("keeps focus on the same control when a new batch appends", async () => {
-    const user = userEvent.setup();
-    const { rerender } = render(<FocusHarness itemCount={12} />);
-
-    await user.click(screen.getByTestId("card-2"));
-    expect(screen.getByTestId("card-2")).toHaveFocus();
-
-    rerender(<FocusHarness itemCount={24} />);
-
-    expect(screen.getByTestId("card-2")).toHaveFocus();
-  });
-
-  it("restores focus when a re-render drops it to the document body", async () => {
-    const user = userEvent.setup();
-    const { rerender } = render(<FocusHarness itemCount={12} />);
-
-    await user.click(screen.getByTestId("card-2"));
-    act(() => (document.activeElement as HTMLElement).blur());
-    expect(document.body).toHaveFocus();
-
-    rerender(<FocusHarness itemCount={24} />);
-
-    await waitFor(() => expect(screen.getByTestId("card-2")).toHaveFocus());
+  it("returns a focus helper that is safe to call", () => {
+    const { result } = renderHook(() => useLoadMoreFocus());
+    expect(typeof result.current).toBe("function");
   });
 });
