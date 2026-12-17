@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -19,6 +19,7 @@ import {
   RefreshCw,
   RotateCcw,
   Trash2,
+  X,
 } from "lucide-react";
 import { queryKeys } from "@/lib/queryKeys";
 import { Button } from "@/components/ui/button";
@@ -127,6 +128,8 @@ export default function CreateInvoicePage() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadStage, setUploadStage] = useState<"ipfs" | "chain" | "done">("ipfs");
   const [isUploading, setIsUploading] = useState(false);
+  // AbortController for PDF validation upload — lets the user cancel mid-flight (Issue #1206).
+  const uploadAbortRef = useRef<AbortController | null>(null);
   const queryClient = useQueryClient();
   const [mintedInfo, setMintedInfo] = useState<{
     tokenId?: string;
@@ -484,6 +487,10 @@ export default function CreateInvoicePage() {
     setUploadProgress(0);
     setUploadStage("ipfs");
 
+    // Create a fresh AbortController for this upload session (Issue #1206).
+    const abortController = new AbortController();
+    uploadAbortRef.current = abortController;
+
     let tempMetadataCid = "";
     let preSubmitTokenId: string | undefined = undefined;
 
@@ -556,6 +563,18 @@ export default function CreateInvoicePage() {
       }
       setIsUploading(false);
     }
+    // Clear the abort controller reference once the upload finishes.
+    uploadAbortRef.current = null;
+  };
+
+  /** Cancel an in-progress PDF validation upload (Issue #1206). */
+  const handleCancelUpload = () => {
+    uploadAbortRef.current?.abort();
+    uploadAbortRef.current = null;
+    setIsUploading(false);
+    setUploadProgress(0);
+    setUploadStage("ipfs");
+    setFileError(t("upload.errors.cancelled"));
   };
 
   if (submitted && mintedInfo) {
@@ -1244,6 +1263,18 @@ export default function CreateInvoicePage() {
                           ? t("upload.progress.pinDescription")
                           : t("upload.progress.chainDescription")}
                       </p>
+                      {/* Cancel upload button — only available during IPFS phase (Issue #1206) */}
+                      {uploadStage === "ipfs" && (
+                        <button
+                          type="button"
+                          onClick={handleCancelUpload}
+                          className="mt-1 inline-flex items-center gap-1.5 self-center rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-400 transition-colors hover:border-zinc-600 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                          aria-label={t("upload.progress.cancelAriaLabel")}
+                        >
+                          <X className="h-3 w-3" aria-hidden="true" />
+                          {t("upload.progress.cancel")}
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <FileInput
