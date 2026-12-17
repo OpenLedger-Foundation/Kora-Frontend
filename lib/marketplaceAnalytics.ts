@@ -246,3 +246,145 @@ export function getLocalMarketplaceEvents(): MarketplaceAnalyticsPayload[] {
     return [];
   }
 }
+
+// ─── Onboarding tour funnel analytics (#1198) ────────────────────────────────
+
+export type OnboardingTourEventName =
+  | "onboarding_tour_step_viewed"
+  | "onboarding_tour_completed"
+  | "onboarding_tour_skipped";
+
+export type OnboardingTourPersona = "investor" | "sme" | "unknown";
+
+/**
+ * Strict allowlist payload for onboarding tour funnel events.
+ * No wallet addresses, names, emails, or free-form text are ever included.
+ */
+export interface OnboardingTourAnalyticsPayload {
+  event: OnboardingTourEventName;
+  persona: OnboardingTourPersona;
+  step_index: number;
+  step_id: string;
+  total_steps: number;
+  timestamp: number;
+}
+
+export interface OnboardingTourEventInput {
+  persona: string;
+  stepIndex: number;
+  stepId: string;
+  totalSteps: number;
+}
+
+const ONBOARDING_LOCAL_STORAGE_KEY = "kora-onboarding-tour-analytics";
+const MAX_STORED_ONBOARDING_EVENTS = 500;
+const SAFE_STEP_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9]{0,39}$/;
+
+function sanitizeTourPersona(value: string): OnboardingTourPersona {
+  return value === "investor" || value === "sme" ? value : "unknown";
+}
+
+function sanitizeStepIndex(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.floor(value);
+}
+
+function sanitizeTotalSteps(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.floor(value);
+}
+
+function sanitizeStepId(value: string): string {
+  return typeof value === "string" && SAFE_STEP_ID_PATTERN.test(value)
+    ? value
+    : "unknown";
+}
+
+/**
+ * Builds a PII-free payload by copying only allowlisted, sanitized fields.
+ * Callers cannot leak extra properties into analytics.
+ */
+export function buildOnboardingTourPayload(
+  event: OnboardingTourEventName,
+  input: OnboardingTourEventInput
+): OnboardingTourAnalyticsPayload {
+  return {
+    event,
+    persona: sanitizeTourPersona(input.persona),
+    step_index: sanitizeStepIndex(input.stepIndex),
+    step_id: sanitizeStepId(input.stepId),
+    total_steps: sanitizeTotalSteps(input.totalSteps),
+    timestamp: Date.now(),
+  };
+}
+
+function dispatchOnboardingTourEvent(
+  event: OnboardingTourEventName,
+  input: OnboardingTourEventInput
+): void {
+  if (!isAnalyticsEnabled()) return;
+
+  const payload = buildOnboardingTourPayload(event, input);
+
+  try {
+    const w = window as unknown as {
+      gtag?: (...args: unknown[]) => void;
+      plausible?: (...args: unknown[]) => void;
+    };
+    const props = {
+      persona: payload.persona,
+      step_index: payload.step_index,
+      step_id: payload.step_id,
+      total_steps: payload.total_steps,
+    };
+
+    if (typeof w.gtag === "function") {
+      w.gtag("event", payload.event, props);
+    }
+    if (typeof w.plausible === "function") {
+      w.plausible(payload.event, { props });
+    }
+
+    const raw = localStorage.getItem(ONBOARDING_LOCAL_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const events: OnboardingTourAnalyticsPayload[] = Array.isArray(parsed)
+      ? parsed
+      : [];
+    events.push(payload);
+    localStorage.setItem(
+      ONBOARDING_LOCAL_STORAGE_KEY,
+      JSON.stringify(events.slice(-MAX_STORED_ONBOARDING_EVENTS))
+    );
+  } catch {
+    // Analytics must never break the onboarding tour.
+  }
+}
+
+export function trackOnboardingTourStepViewed(
+  input: OnboardingTourEventInput
+): void {
+  dispatchOnboardingTourEvent("onboarding_tour_step_viewed", input);
+}
+
+export function trackOnboardingTourCompleted(
+  input: OnboardingTourEventInput
+): void {
+  dispatchOnboardingTourEvent("onboarding_tour_completed", input);
+}
+
+export function trackOnboardingTourSkipped(
+  input: OnboardingTourEventInput
+): void {
+  dispatchOnboardingTourEvent("onboarding_tour_skipped", input);
+}
+
+/** Read locally-buffered onboarding tour events for debugging/tests. */
+export function getLocalOnboardingTourEvents(): OnboardingTourAnalyticsPayload[] {
+  try {
+    const raw = localStorage.getItem(ONBOARDING_LOCAL_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
