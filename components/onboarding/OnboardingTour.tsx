@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { ChevronRight, X } from "lucide-react";
@@ -8,6 +8,11 @@ import { useTranslations } from "next-intl";
 import TourTooltip from "./TourTooltip";
 import { useSettingsStore, type Persona } from "@/store/settingsStore";
 import { useFeatureFlag } from "@/lib/featureFlags";
+import {
+  trackOnboardingTourCompleted,
+  trackOnboardingTourSkipped,
+  trackOnboardingTourStepViewed,
+} from "@/lib/marketplaceAnalytics";
 
 export const TOUR_STORAGE_KEY = "kora-tour-done";
 
@@ -40,6 +45,17 @@ const SME_STEPS: TourStep[] = [
 
 const ELIGIBLE_ROUTES = ["/marketplace", "/dashboard/sme", "/dashboard/investor", "/invoice/create", "/analytics"];
 
+function stepAnalyticsInput(persona: Persona, stepIndex: number, steps: TourStep[]) {
+  const safeIndex = Math.max(0, Math.min(stepIndex, steps.length - 1));
+  const step = steps[safeIndex];
+  return {
+    persona,
+    stepIndex: safeIndex,
+    stepId: step.titleKey.replace(/Title$/, ""),
+    totalSteps: steps.length,
+  };
+}
+
 export default function OnboardingTour() {
   const t = useTranslations("onboarding");
   const pathname = usePathname();
@@ -47,6 +63,7 @@ export default function OnboardingTour() {
   const { tour, setTourSettings } = useSettingsStore();
 
   const [open, setOpen] = useState(false);
+  const lastTrackedStepRef = useRef<string | null>(null);
   // Motion preference (#1125): the progress bar is the only animation here, and
   // it must not move for users who asked their OS to reduce motion.
   const prefersReducedMotion = useReducedMotion();
@@ -68,6 +85,7 @@ export default function OnboardingTour() {
         setTourSettings({ stepIndex: nextIndex });
       } else {
         // No more steps — finish the tour inline (mirrors handleComplete logic).
+        trackOnboardingTourSkipped(stepAnalyticsInput(persona, stepIndex, steps));
         try { localStorage.setItem(TOUR_STORAGE_KEY, "true"); } catch { /* storage unavailable */ }
         setTourSettings({ completed: true, skipped: true });
         setOpen(false);
@@ -75,6 +93,18 @@ export default function OnboardingTour() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, stepIndex, steps]);
+
+  // Emit a privacy-safe funnel event once per visible tour step.
+  useEffect(() => {
+    if (!enabled || !open) {
+      if (!open) lastTrackedStepRef.current = null;
+      return;
+    }
+    const trackingKey = `${persona}:${stepIndex}`;
+    if (lastTrackedStepRef.current === trackingKey) return;
+    lastTrackedStepRef.current = trackingKey;
+    trackOnboardingTourStepViewed(stepAnalyticsInput(persona, stepIndex, steps));
+  }, [enabled, open, persona, stepIndex, steps]);
 
   // Check route eligibility and completion status
   useEffect(() => {
@@ -106,7 +136,13 @@ export default function OnboardingTour() {
     }
   }, [pathname, enabled, tour.completed, tour.skipped]);
 
-  const handleComplete = () => {
+  const finishTour = (outcome: "completed" | "skipped") => {
+    const input = stepAnalyticsInput(persona, stepIndex, steps);
+    if (outcome === "completed") {
+      trackOnboardingTourCompleted(input);
+    } else {
+      trackOnboardingTourSkipped(input);
+    }
     try {
       localStorage.setItem(TOUR_STORAGE_KEY, "true");
     } catch {
@@ -115,6 +151,9 @@ export default function OnboardingTour() {
     setTourSettings({ completed: true, skipped: true });
     setOpen(false);
   };
+
+  const handleComplete = () => finishTour("completed");
+  const handleSkip = () => finishTour("skipped");
 
   const handleStepChange = (newIndex: number) => {
     setTourSettings({ stepIndex: newIndex });
@@ -135,7 +174,7 @@ export default function OnboardingTour() {
       targetSelector={current.selector}
       open
       placement={current.placement}
-      onClose={handleComplete}
+      onClose={handleSkip}
     >
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -170,7 +209,7 @@ export default function OnboardingTour() {
         </div>
         <button
           type="button"
-          onClick={handleComplete}
+          onClick={handleSkip}
           className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           aria-label={t("skipLabel")}
         >
@@ -197,7 +236,7 @@ export default function OnboardingTour() {
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
-          onClick={handleComplete}
+          onClick={handleSkip}
           className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
           {t("skipTour")}
