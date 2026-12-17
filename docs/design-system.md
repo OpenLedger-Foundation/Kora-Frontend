@@ -90,6 +90,7 @@ Reusable building blocks live under `components/ui/`. Every file in that folder 
 | Primitive | File | Purpose | When to use |
 | --------- | ---- | ------- | ----------- |
 | `Badge` | `badge.tsx` | Status pill with color variants (default, secondary, destructive, outline, success, warning). | Risk tier, invoice status, live counts. |
+| `BatchConfirmSummary` | `BatchConfirmSummary.tsx` | Effect summary for batch cancel/repay confirmations: selected, eligible, and skipped counts plus the action effect (or a no-eligible warning). | Batch confirmation dialogs in the SME dashboard. |
 | `Progress` | `progress.tsx` | Radix Progress bar with determinate value and accessible label. | Funding progress on invoice cards and detail. |
 | `Skeleton` | `skeleton.tsx` | Animated placeholder block/circle for loading states. | Any async surface before data resolves. |
 | `EmptyState` | `EmptyState.tsx` | Illustrated empty state with title, description, action slot and variant (`default`, `search`, `error`). | No results, no invoices, filtered-empty marketplace. |
