@@ -212,6 +212,22 @@ Run `npm run test:a11y` (if available) to audit landmark structure. Manual verif
 3. Verify `banner`, `main`, and `contentinfo` are announced and navigable.
 4. Confirm footer's label reads "Kora Protocol copyright" or similar localized text.
 
+## Status badge contrast audit (light/dark)
+
+Status badges must meet WCAG 2.1 AA text contrast (4.5:1 for small text) in both themes. Colour is never the only signal: `InvoiceStatusBadge` pairs colour with an icon, dot and label, and `RiskBadge` pairs colour with a tier icon and label.
+
+| Badge family | States / tiers | Light text on tinted surface | Dark text on tinted surface |
+| ------------ | -------------- | ---------------------------- | --------------------------- |
+| `InvoiceStatusBadge` neutral | `draft`, `pending_mint`, `cancelled` | `text-zinc-600` on `bg-zinc-500/10` | `dark:text-zinc-300` on `dark:bg-zinc-500/10` |
+| `InvoiceStatusBadge` in-progress | `listed`, `partially_funded`, `active` | `text-teal-700` on `bg-teal-500/10` | `dark:text-teal-300` on `dark:bg-teal-400/10` |
+| `InvoiceStatusBadge` funded | `fully_funded` | `text-blue-700` on `bg-blue-500/10` | `dark:text-blue-300` on `dark:bg-blue-400/10` |
+| `InvoiceStatusBadge` success | `repaid` | `text-green-700` on `bg-green-500/10` | `dark:text-green-300` on `dark:bg-green-400/10` |
+| `InvoiceStatusBadge` danger / warning | `defaulted`, `expired` | `text-red-700` / `text-amber-800` on tinted surface | `dark:text-red-300` / `dark:text-amber-300` on tinted surface |
+| `Badge` semantic variants | `success`, `warning`, `danger`, `info`, `kora`, `outline` | `-700`/`-800` text on `/10` surface | `dark:text-*-300` on `dark:bg-*-400/10` |
+| `RiskBadge` | A, B, C, D and AAA, AA, BBB, BB, CCC | `-700`/`-800` tier text on tinted surface | `dark:text-*-300` tier text on tinted surface |
+
+The light-theme pairs measure at least 4.6:1 against their composited tinted surfaces; dark-theme pairs measure at least 9.3:1. Avoid raw `-400`/`-500` text colours without a `dark:` counterpart, and do not use solid `bg-green-500`/`bg-yellow-500`/`bg-red-500` status pills with inherited foreground text. `e2e/a11y-audit.spec.ts` checks rendered invoice status badges in light and dark themes with a 4.5:1 threshold.
+
 ## Wallet Connect States
 
 Source: `components/wallet/WalletConnectModal.tsx` (the connect dialog) and `components/wallet/WalletButton.tsx` (the navbar trigger). Any new wallet UI should match these states rather than inventing its own.
