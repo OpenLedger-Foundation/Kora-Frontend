@@ -667,6 +667,24 @@ sequenceDiagram
 5. **Payload Validation & Antivirus:** Enforce maximum file size (10 MB), validate PDF magic bytes (`%PDF-`), and submit to VirusTotal (if `VIRUSTOTAL_API_KEY` is configured).
 6. **IPFS Pinning:** Post file/metadata to Pinata using `PINATA_JWT`. Return the generated IPFS CID (`IpfsHash`) to the caller.
 
+#### Error responses
+
+Every error from `/api/upload` has the shape `{ error, code, requestId }`. `error` is a generic message; upstream detail (Pinata error bodies, VirusTotal stats, token-validation reasons) is logged with the same `requestId` via `lib/logger.ts` and never returned. Clients branch on `code` (`UploadErrorCode` in `lib/uploadScanResult.ts`), not on message text:
+
+| `code` | Status | Meaning |
+| :--- | :--- | :--- |
+| `csrf_failed` | 403 | CSRF cookie/header missing or mismatched |
+| `unauthorized` | 401 | Missing or invalid upload token |
+| `rate_limited` | 429 | IP or wallet limit hit (IP limit sends `Retry-After`) |
+| `not_configured` | 500 | `PINATA_JWT` is not set |
+| `invalid_request` | 400 | Required field missing (`file`, `walletAddress`, `metadata`, `cid`) |
+| `file_too_large` | 400 | PDF over 10 MB |
+| `invalid_file` | 400 | Missing `%PDF-` magic bytes |
+| `scan_failed` | 400 | VirusTotal rejected the file or the scan errored |
+| `upstream_error` | 502 | Pinata rejected the pin (any upstream failure) |
+| `unsupported_media_type` | 415 | Not `multipart/form-data` or `application/json` |
+| `server_error` | 500 | Unexpected failure |
+
 ---
 
 ### Redis Key Naming Schema and Data Structures
