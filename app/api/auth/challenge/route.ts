@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { verifyCsrf } from "@/lib/csrf";
+import { checkAuthRateLimit } from "@/lib/authRateLimit";
 import { generateNonceChallenge, type ChallengeResponse } from "./store";
 
 /**
@@ -16,6 +17,9 @@ import { generateNonceChallenge, type ChallengeResponse } from "./store";
 export async function POST(_request: NextRequest): Promise<NextResponse> {
   const csrfError = verifyCsrf(_request);
   if (csrfError) return csrfError;
+
+  const limited = checkAuthRateLimit(_request, "challenge");
+  if (limited) return limited;
 
   const requestId = _request.headers.get("x-request-id") ?? crypto.randomUUID();
   const route = "/api/auth/challenge";
