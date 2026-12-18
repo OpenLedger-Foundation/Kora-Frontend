@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { normalizeUploadFilename } from "@/lib/uploadFilename";
 import { Buffer } from "node:buffer";
 import { verifyUploadToken } from "@/lib/security";
 import { logger } from "@/lib/logger";
@@ -208,7 +209,7 @@ export async function POST(req: NextRequest) {
       if (magic !== "%PDF-") return NextResponse.json({ error: "Invalid PDF file", requestId }, { status: 400 });
 
       // Virus scan (optional)
-      const filename = file.name || "upload.pdf";
+      const filename = normalizeUploadFilename(file.name);
       const scan = await virusScan(buffer, filename);
       if (!scan.ok) return NextResponse.json({ error: `Virus scan failed: ${scan.error || JSON.stringify(scan.stats)}`, requestId }, { status: 400 });
 
