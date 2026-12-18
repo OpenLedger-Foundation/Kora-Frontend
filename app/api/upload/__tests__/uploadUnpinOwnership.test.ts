@@ -12,6 +12,16 @@ const OWNER = "GOWNERWALLETADDRESS";
 const OTHER = "GOTHERWALLETADDRESS";
 const CID = "QmOwnedCid1234567890";
 
+/** Legacy-shape invoice metadata (valid for the JSON upload branch). */
+const METADATA = {
+  invoiceNumber: "INV-1",
+  issuerAddress: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+  debtorName: "Debtor Co",
+  amount: 100,
+  currency: "USDC",
+  dueDate: "2025-03-01",
+};
+
 vi.mock("@/lib/security", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/security")>();
   return {
@@ -25,7 +35,7 @@ vi.mock("@/lib/security", async (importOriginal) => {
   };
 });
 
-function pinRequest(token: string, metadata: Record<string, unknown> = { invoiceNumber: "INV-1" }) {
+function pinRequest(token: string, metadata: Record<string, unknown> = METADATA) {
   const csrf = crypto.randomUUID();
   return new NextRequest("http://localhost/api/upload", {
     method: "POST",
@@ -144,7 +154,7 @@ describe("DELETE /api/upload ownership (#1326)", () => {
             [CSRF_HEADER]: csrf,
             authorization: "Bearer token-other",
           }),
-          body: JSON.stringify({ walletAddress: `GFILL${i}`, metadata: { invoiceNumber: "X" } }),
+          body: JSON.stringify({ walletAddress: `GFILL${i}`, metadata: METADATA }),
         }),
       );
     }

@@ -539,7 +539,17 @@ describe("DELETE /api/upload", () => {
     const { POST, DELETE } = await import("../route");
     // Pin first so the CID is recorded as owned by the token's wallet.
     await POST(
-      makeJsonRequest({ walletAddress: MOCK_WALLET, metadata: { invoiceNumber: "INV-001" } }),
+      makeJsonRequest({
+        walletAddress: MOCK_WALLET,
+        metadata: {
+          invoiceNumber: "INV-001",
+          issuerAddress: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+          debtorName: "Debtor Co",
+          amount: 5000,
+          currency: "USDC",
+          dueDate: "2025-03-01",
+        },
+      }),
     );
     const res = await DELETE(makeDeleteRequest({ cid: MOCK_CID }));
     expect(res.status).toBe(200);
