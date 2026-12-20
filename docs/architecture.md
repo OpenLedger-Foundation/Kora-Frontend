@@ -545,7 +545,14 @@ Most interactive pages are client-rendered because they require wallet state. In
 4. **IPFS content addressing.** Invoice documents are content-addressed — the CID stored on-chain is a cryptographic hash of the content, making tampering detectable.
 5. **Contract simulation.** Every transaction is simulated before signing. Simulation errors surface to the user before they're asked to sign.
 6. **No custodial funds.** The frontend never holds or transfers user funds directly. All value flows through Soroban smart contracts.
-7. **PWA Service Worker Cache Security.** Wallet-gated and sensitive routes (`/dashboard/*`, `/transactions/*`, `/invoice/create/*`, `/api/*`) are explicitly excluded from Service Worker caching (`NetworkOnly` rule in `next.config.js`) and serve HTTP `Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0` headers. Service worker update listeners guard against reloads during active wallet cryptographic signing sessions.
+7. **PWA Service Worker Cache Security.** Wallet-gated and sensitive routes (`/dashboard/*`, `/transactions/*`, `/invoice/create/*`, `/api/*`) are explicitly excluded from Service Worker caching (the first, `NetworkOnly` rule in `workboxOptions.runtimeCaching` in `next.config.js`) and serve HTTP `Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0` headers. Service worker update listeners guard against reloads during active wallet cryptographic signing sessions.
+
+   Rules for editing `runtimeCaching`:
+   - Keep it under `workboxOptions`. next-pwa ignores it at the top level and falls back to defaults that cache pages and `/api/*` responses.
+   - Match same-origin routes with `({ sameOrigin, url }) => sameOrigin && …url.pathname…`. Workbox tests a RegExp against the full URL, so `/^\/api/` never matches.
+   - Keep each function self-contained, since it is copied into `sw.js` as source text, and keep the sensitive rule first, since the first match wins.
+   - `/marketplace`, `/marketplace/<id>` and `/` are served stale-while-revalidate for up to 5 minutes. All other pages go to the network and fall back to `/offline`. Sensitive routes get a real network error instead.
+   - `__tests__/pwa-cache-security.test.ts` evaluates the rules the way Workbox does. Add new routes there.
 
 ---
 
