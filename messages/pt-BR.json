@@ -196,6 +196,11 @@
     }
   },
   "marketplace": {
+    "presetImport": {
+      "tooLarge": "A importação é maior que {max} KiB. Escolha um arquivo menor ou cole menos texto.",
+      "empty": "Nada para importar. Escolha um arquivo ou cole o JSON das predefinições exportadas.",
+      "unreadable": "Não foi possível ler o arquivo. Tente selecioná-lo novamente."
+    },
     "title": "Mercado de Faturas",
     "subtitle": "Descobrindo oportunidades...",
     "showing": "Exibindo {count} faturas listadas",
