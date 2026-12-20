@@ -1263,6 +1263,8 @@
       "exported": "Preferences exported.",
       "exportFailed": "Couldn't export preferences.",
       "imported": "Preferences imported.",
+      "importedWithSkipped": "Preferences imported. Address book: {added, plural, one {# entry added} other {# entries added}}, {skipped, plural, one {# skipped} other {# skipped}} (invalid, duplicate, or over the limit of {max}).",
+      "importedWithoutAddressBook": "Preferences imported, but the address book in this file is invalid and was skipped.",
       "importFailed": "Couldn't import. Check the file and passphrase."
     },
     "notifications": {

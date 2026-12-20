@@ -1263,6 +1263,8 @@
       "exported": "Preferencias exportadas.",
       "exportFailed": "No se pudieron exportar las preferencias.",
       "imported": "Preferencias importadas.",
+      "importedWithSkipped": "Preferencias importadas. Libreta de direcciones: {added, plural, one {# entrada añadida} other {# entradas añadidas}}, {skipped, plural, one {# omitida} other {# omitidas}} (no válidas, duplicadas o por encima del límite de {max}).",
+      "importedWithoutAddressBook": "Preferencias importadas, pero la libreta de direcciones de este archivo no es válida y se omitió.",
       "importFailed": "No se pudo importar. Revisa el archivo y la frase de contraseña."
     },
     "notifications": {

@@ -1268,6 +1268,8 @@
       "exported": "Preferências exportadas.",
       "exportFailed": "Não foi possível exportar as preferências.",
       "imported": "Preferências importadas.",
+      "importedWithSkipped": "Preferências importadas. Catálogo de endereços: {added, plural, one {# entrada adicionada} other {# entradas adicionadas}}, {skipped, plural, one {# ignorada} other {# ignoradas}} (inválidas, duplicadas ou acima do limite de {max}).",
+      "importedWithoutAddressBook": "Preferências importadas, mas o catálogo de endereços deste arquivo é inválido e foi ignorado.",
       "importFailed": "Não foi possível importar. Verifique o arquivo e a senha."
     },
     "notifications": {
