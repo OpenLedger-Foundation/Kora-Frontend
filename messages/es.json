@@ -690,6 +690,9 @@
     "goBack": "Volver"
   },
   "investorDashboard": {
+    "positionReport": {
+      "printFailed": "No se pudo abrir el cuadro de impresión. Prueba con otro navegador."
+    },
     "title": "Panel de Inversor",
     "subtitle": "Sigue tu portafolio de financiamiento de facturas",
     "browseMarketplace": "Explorar Mercado",

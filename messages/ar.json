@@ -688,6 +688,9 @@
     "goBack": "رجوع"
   },
   "investorDashboard": {
+    "positionReport": {
+      "printFailed": "تعذّر فتح نافذة الطباعة. جرّب متصفحًا آخر."
+    },
     "title": "لوحة المستثمر",
     "subtitle": "تتبع محفظة تمويل فواتيرك",
     "browseMarketplace": "تصفح السوق",

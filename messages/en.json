@@ -690,6 +690,9 @@
     "goBack": "Go Back"
   },
   "investorDashboard": {
+    "positionReport": {
+      "printFailed": "Couldn't open the print dialog. Try another browser."
+    },
     "title": "Investor Dashboard",
     "subtitle": "Track your invoice financing portfolio",
     "browseMarketplace": "Browse Marketplace",

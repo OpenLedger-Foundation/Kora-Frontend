@@ -690,6 +690,9 @@
     "goBack": "Voltar"
   },
   "investorDashboard": {
+    "positionReport": {
+      "printFailed": "Não foi possível abrir a janela de impressão. Tente outro navegador."
+    },
     "title": "Painel do Investidor",
     "subtitle": "Acompanhe sua carteira de financiamento de faturas",
     "browseMarketplace": "Explorar Mercado",
