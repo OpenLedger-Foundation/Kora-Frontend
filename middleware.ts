@@ -52,15 +52,6 @@ function buildNonceCsp(nonce: string): string {
   return `script-src ${scriptSrc}`;
 }
 
-/**
- * Resolves the CSP enforcement mode from CSP_ENFORCE.
- * Defaults to report-only so a missing flag never silently enforces a
- * policy that has not been validated in production.
- */
-function isCspEnforced(): boolean {
-  return process.env.CSP_ENFORCE === "true";
-}
-
 export function middleware(req: NextRequest) {
   // Uptime monitors hit these paths from outside the app; let them through
   // before any redirect/gating logic. Normal pages keep the full pipeline.
@@ -133,19 +124,10 @@ export function middleware(req: NextRequest) {
   if (existingCsp) {
     const nonceScriptSrc = buildNonceCsp(nonce);
     const withoutScriptSrc = existingCsp.replace(/script-src[^;]*/, "").trim();
-    const cspValue = [nonceScriptSrc, withoutScriptSrc]
-      .filter(Boolean)
-      .join("; ");
-    // CSP_ENFORCE=true promotes the policy from report-only to enforce.
-    // Default (unset/false) keeps report-only so violations are observed
-    // before they are blocked. See docs/csp-enforce-migration.md.
-    if (isCspEnforced()) {
-      response.headers.delete("Content-Security-Policy-Report-Only");
-      response.headers.set("Content-Security-Policy", cspValue);
-    } else {
-      response.headers.delete("Content-Security-Policy");
-      response.headers.set("Content-Security-Policy-Report-Only", cspValue);
-    }
+    response.headers.set(
+      "Content-Security-Policy",
+      [nonceScriptSrc, withoutScriptSrc].filter(Boolean).join("; ")
+    );
   }
 
   if (!cookieValue || cookieValue !== locale) {
