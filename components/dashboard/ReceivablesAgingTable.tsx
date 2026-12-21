@@ -57,7 +57,10 @@ function buildAgingRows(invoices: Invoice[]): AgingRow[] {
     }
     const row = map.get(debtor)!;
     const bucket = BUCKETS.find((b) => days >= b.min && days <= b.max);
-    if (bucket) row[bucket.label as BucketLabel] += amount;
+    if (bucket) {
+      const key = bucket.label === "Current" ? "current" : bucket.label;
+      row[key] += amount;
+    }
     row.total += amount;
   }
 
