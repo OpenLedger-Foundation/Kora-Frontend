@@ -247,7 +247,7 @@ export function getLocalMarketplaceEvents(): MarketplaceAnalyticsPayload[] {
   }
 }
 
-// ─── Onboarding tour funnel analytics (#1198) ────────────────────────────────
+// ─── Onboarding tour funnel (#1195) ────────────────────────────────────────────
 
 export type OnboardingTourEventName =
   | "onboarding_tour_step_viewed"
@@ -257,8 +257,8 @@ export type OnboardingTourEventName =
 export type OnboardingTourPersona = "investor" | "sme" | "unknown";
 
 /**
- * Strict allowlist payload for onboarding tour funnel events.
- * No wallet addresses, names, emails, or free-form text are ever included.
+ * Privacy-safe onboarding funnel payload. Only allow-listed, non-identifying
+ * values are recorded — never wallet addresses, names, emails, or free text.
  */
 export interface OnboardingTourAnalyticsPayload {
   event: OnboardingTourEventName;
@@ -270,67 +270,65 @@ export interface OnboardingTourAnalyticsPayload {
 }
 
 export interface OnboardingTourEventInput {
-  persona: string;
-  stepIndex: number;
-  stepId: string;
-  totalSteps: number;
+  event: OnboardingTourEventName;
+  persona?: unknown;
+  stepId?: unknown;
+  stepIndex?: unknown;
+  totalSteps?: unknown;
+}
+
+export interface OnboardingTourContext {
+  persona?: unknown;
+  stepId?: unknown;
+  stepIndex?: unknown;
+  totalSteps?: unknown;
 }
 
 const ONBOARDING_LOCAL_STORAGE_KEY = "kora-onboarding-tour-analytics";
 const MAX_STORED_ONBOARDING_EVENTS = 500;
-const SAFE_STEP_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9]{0,39}$/;
+const MAX_ONBOARDING_STEP_COUNT = 1000;
+const SAFE_STEP_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/;
 
-function sanitizeTourPersona(value: string): OnboardingTourPersona {
-  return value === "investor" || value === "sme" ? value : "unknown";
+export function sanitizeTourPersona(persona: unknown): OnboardingTourPersona {
+  return persona === "investor" || persona === "sme" ? persona : "unknown";
 }
 
-function sanitizeStepIndex(value: number): number {
-  if (!Number.isFinite(value) || value <= 0) return 0;
-  return Math.floor(value);
-}
-
-function sanitizeTotalSteps(value: number): number {
-  if (!Number.isFinite(value) || value <= 0) return 0;
-  return Math.floor(value);
-}
-
-function sanitizeStepId(value: string): string {
-  return typeof value === "string" && SAFE_STEP_ID_PATTERN.test(value)
-    ? value
+export function sanitizeTourStepId(stepId: unknown): string {
+  return typeof stepId === "string" && SAFE_STEP_ID_PATTERN.test(stepId)
+    ? stepId
     : "unknown";
 }
 
-/**
- * Builds a PII-free payload by copying only allowlisted, sanitized fields.
- * Callers cannot leak extra properties into analytics.
- */
+function sanitizeStepCount(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(MAX_ONBOARDING_STEP_COUNT, Math.floor(value)));
+}
+
 export function buildOnboardingTourPayload(
-  event: OnboardingTourEventName,
-  input: OnboardingTourEventInput
+  input: OnboardingTourEventInput,
+  timestamp: number = Date.now()
 ): OnboardingTourAnalyticsPayload {
   return {
-    event,
+    event: input.event,
     persona: sanitizeTourPersona(input.persona),
-    step_index: sanitizeStepIndex(input.stepIndex),
-    step_id: sanitizeStepId(input.stepId),
-    total_steps: sanitizeTotalSteps(input.totalSteps),
-    timestamp: Date.now(),
+    step_index: sanitizeStepCount(input.stepIndex),
+    step_id: sanitizeTourStepId(input.stepId),
+    total_steps: sanitizeStepCount(input.totalSteps),
+    timestamp: Number.isFinite(timestamp) ? timestamp : Date.now(),
   };
 }
 
-function dispatchOnboardingTourEvent(
-  event: OnboardingTourEventName,
-  input: OnboardingTourEventInput
-): void {
+function dispatchOnboardingTour(payload: OnboardingTourAnalyticsPayload): void {
   if (!isAnalyticsEnabled()) return;
 
-  const payload = buildOnboardingTourPayload(event, input);
-
   try {
+    if (typeof window === "undefined") return;
+
     const w = window as unknown as {
       gtag?: (...args: unknown[]) => void;
       plausible?: (...args: unknown[]) => void;
     };
+
     const props = {
       persona: payload.persona,
       step_index: payload.step_index,
@@ -341,44 +339,52 @@ function dispatchOnboardingTourEvent(
     if (typeof w.gtag === "function") {
       w.gtag("event", payload.event, props);
     }
+
     if (typeof w.plausible === "function") {
       w.plausible(payload.event, { props });
     }
 
-    const raw = localStorage.getItem(ONBOARDING_LOCAL_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    const events: OnboardingTourAnalyticsPayload[] = Array.isArray(parsed)
-      ? parsed
-      : [];
-    events.push(payload);
-    localStorage.setItem(
-      ONBOARDING_LOCAL_STORAGE_KEY,
-      JSON.stringify(events.slice(-MAX_STORED_ONBOARDING_EVENTS))
-    );
+    if (typeof localStorage !== "undefined") {
+      let events: OnboardingTourAnalyticsPayload[] = [];
+      try {
+        const raw = localStorage.getItem(ONBOARDING_LOCAL_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) events = parsed;
+      } catch {
+        events = [];
+      }
+      events.push(payload);
+      localStorage.setItem(
+        ONBOARDING_LOCAL_STORAGE_KEY,
+        JSON.stringify(events.slice(-MAX_STORED_ONBOARDING_EVENTS))
+      );
+    }
   } catch {
-    // Analytics must never break the onboarding tour.
+    // Analytics must never interrupt the onboarding tour.
   }
 }
 
-export function trackOnboardingTourStepViewed(
-  input: OnboardingTourEventInput
+/** Emit an allow-listed onboarding tour event with PII stripped. */
+export function trackOnboardingTourEvent(
+  event: OnboardingTourEventName,
+  context: OnboardingTourContext
 ): void {
-  dispatchOnboardingTourEvent("onboarding_tour_step_viewed", input);
+  dispatchOnboardingTour(buildOnboardingTourPayload({ event, ...context }));
 }
 
-export function trackOnboardingTourCompleted(
-  input: OnboardingTourEventInput
-): void {
-  dispatchOnboardingTourEvent("onboarding_tour_completed", input);
+export function trackOnboardingTourStepViewed(context: OnboardingTourContext): void {
+  trackOnboardingTourEvent("onboarding_tour_step_viewed", context);
 }
 
-export function trackOnboardingTourSkipped(
-  input: OnboardingTourEventInput
-): void {
-  dispatchOnboardingTourEvent("onboarding_tour_skipped", input);
+export function trackOnboardingTourCompleted(context: OnboardingTourContext): void {
+  trackOnboardingTourEvent("onboarding_tour_completed", context);
 }
 
-/** Read locally-buffered onboarding tour events for debugging/tests. */
+export function trackOnboardingTourSkipped(context: OnboardingTourContext): void {
+  trackOnboardingTourEvent("onboarding_tour_skipped", context);
+}
+
+/** Read locally-buffered onboarding funnel events for debugging/tests. */
 export function getLocalOnboardingTourEvents(): OnboardingTourAnalyticsPayload[] {
   try {
     const raw = localStorage.getItem(ONBOARDING_LOCAL_STORAGE_KEY);

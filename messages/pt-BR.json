@@ -196,6 +196,11 @@
     }
   },
   "marketplace": {
+    "presetImport": {
+      "tooLarge": "A importação é maior que {max} KiB. Escolha um arquivo menor ou cole menos texto.",
+      "empty": "Nada para importar. Escolha um arquivo ou cole o JSON das predefinições exportadas.",
+      "unreadable": "Não foi possível ler o arquivo. Tente selecioná-lo novamente."
+    },
     "title": "Mercado de Faturas",
     "subtitle": "Descobrindo oportunidades...",
     "showing": "Exibindo {count} faturas listadas",
@@ -340,6 +345,10 @@
       "closeAriaLabel": "Fechar lista de monitoramento",
       "title": "Lista de monitoramento",
       "watchedCount": "{count, plural, one {# fatura monitorada} other {# faturas monitoradas}}",
+      "capacityLabel": "{count} de {max} espaços da lista de monitoramento usados",
+      "limitReachedTitle": "Limite da lista de monitoramento atingido",
+      "limitReached": "Você pode monitorar até {max} faturas. Remova uma para adicionar outra ou faça upgrade do seu plano para mais capacidade na lista de monitoramento.",
+      "upgradeHint": "Faça upgrade do seu plano para desbloquear mais espaços de monitoramento e alertas prioritários.",
       "emptyState": "Favorite uma fatura para acompanhá-la aqui.",
       "raised": "captado",
       "unstar": "Desmarcar {invoiceNumber}",
@@ -441,6 +450,10 @@
     },
     "hint": {
       "minRemaining": "Mín: ${min} · Capacidade Restante: ${remaining}"
+    },
+    "fundingSlider": {
+      "label": "Controle deslizante do valor do financiamento",
+      "rangeHint": "Mín {min} · Passo {step}"
     },
     "ipfsLoadingPreview": "Carregando prévia do documento…",
     "ipfsRetry": "Tentar novamente",
@@ -685,6 +698,9 @@
     "goBack": "Voltar"
   },
   "investorDashboard": {
+    "positionReport": {
+      "printFailed": "Não foi possível abrir a janela de impressão. Tente outro navegador."
+    },
     "title": "Painel do Investidor",
     "subtitle": "Acompanhe sua carteira de financiamento de faturas",
     "browseMarketplace": "Explorar Mercado",
@@ -911,7 +927,10 @@
   "charts": {
     "titles": { "portfolio": "Crescimento da carteira", "yield": "Rendimento ao longo do tempo", "risk": "Distribuição de risco", "monthly": "Retornos mensais", "allocation": "Mapa de alocação", "benchmark": "Comparação com referência" },
     "series": { "value": "Valor", "yield": "Rendimento", "allocation": "Alocação", "return": "Retorno", "portfolio": "Carteira" },
-    "empty": { "portfolio": "Sem dados da carteira", "yield": "Sem dados de rendimento", "risk": "Sem dados de risco", "monthly": "Sem dados de retorno mensal", "allocation": "Sem dados de alocação", "benchmark": "Sem dados de referência" }
+    "empty": { "portfolio": "Sem dados da carteira", "yield": "Sem dados de rendimento", "risk": "Sem dados de risco", "monthly": "Sem dados de retorno mensal", "allocation": "Sem dados de alocação", "benchmark": "Sem dados de referência" },
+    "columns": { "month": "Mês", "value": "Valor", "yield": "Rendimento", "riskTier": "Nível de risco", "allocation": "Alocação", "return": "Retorno" },
+    "exporting": "Exportando…",
+    "exportError": "Não foi possível exportar {chart}. Tente novamente."
   },
     "exportPortfolio": "Exportar CSV da Carteira",
     "exportYield": "Exportar CSV de Rendimentos",
@@ -973,6 +992,9 @@
       "downloadDigest": "Baixar resumo da carteira em PDF",
       "resetFilters": "Redefinir filtros",
       "exportData": "Exportar dados de {label}",
+      "exportChartGroup": "Exportar {chart}",
+      "exportChartCsv": "Exportar {chart} como CSV",
+      "exportChartPng": "Exportar {chart} como PNG",
       "fromDate": "Data inicial",
       "toDate": "Data final"
     }
@@ -1174,6 +1196,8 @@
     "descriptionDefault": "Prove que você é dono desta carteira assinando uma mensagem. Sem transações ou taxas de gas.",
     "messageToSign": "Mensagem para assinar:",
     "challengeLabel": "Mensagem de desafio a ser assinada",
+    "challengeExpiresIn": "O desafio expira em {time}",
+    "challengeExpired": "Este desafio expirou. Feche e tente novamente para obter um novo.",
     "sessionExpiresIn": "A sessão expira em {time}",
     "signAndVerify": "Assinar e Verificar",
     "verifying": "Verificando…",
@@ -1268,6 +1292,8 @@
       "exported": "Preferências exportadas.",
       "exportFailed": "Não foi possível exportar as preferências.",
       "imported": "Preferências importadas.",
+      "importedWithSkipped": "Preferências importadas. Catálogo de endereços: {added, plural, one {# entrada adicionada} other {# entradas adicionadas}}, {skipped, plural, one {# ignorada} other {# ignoradas}} (inválidas, duplicadas ou acima do limite de {max}).",
+      "importedWithoutAddressBook": "Preferências importadas, mas o catálogo de endereços deste arquivo é inválido e foi ignorado.",
       "importFailed": "Não foi possível importar. Verifique o arquivo e a senha."
     },
     "notifications": {
@@ -1551,6 +1577,19 @@
     "invoiceRepaidDesc": "A fatura #{tokenId} foi totalmente reembolsada",
     "invoiceCancelled": "Fatura Cancelada",
     "invoiceCancelledDesc": "A fatura #{tokenId} foi cancelada"
+  },
+  "fileInput": {
+    "validating": "Validando PDF…",
+    "progressLabel": "Progresso da validação do PDF",
+    "cancel": "Cancelar",
+    "cancelLabel": "Cancelar validação do PDF",
+    "errors": {
+      "tooLarge": "O arquivo é muito grande (máx. {maxSizeMB}MB): {filename}",
+      "invalidType": "Somente arquivos PDF são aceitos: {filename}",
+      "invalidHeader": "Somente arquivos PDF são aceitos",
+      "empty": "O arquivo está vazio",
+      "invalidSelection": "Seleção de arquivo inválida"
+    }
   },
   "language": {
     "label": "Idioma",

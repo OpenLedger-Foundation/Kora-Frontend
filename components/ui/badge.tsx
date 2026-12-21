@@ -14,16 +14,15 @@ const badgeVariants = cva(
       variant: {
         default: "border-border bg-muted text-foreground",
         success:
-          "border-emerald-600/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300",
+          "border-green-600/30 bg-green-500/10 text-green-700 dark:border-green-400/30 dark:bg-green-400/10 dark:text-green-300",
         warning:
           "border-amber-600/30 bg-amber-500/10 text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300",
         danger:
           "border-red-600/30 bg-red-500/10 text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300",
         info:
           "border-blue-600/30 bg-blue-500/10 text-blue-700 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-300",
-        kora:
-          "border-teal-600/30 bg-teal-500/10 text-teal-700 dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-300",
-        outline: "border-border bg-transparent text-zinc-700 dark:text-zinc-300",
+        kora: "border-primary/20 bg-kora-muted text-primary",
+        outline: "border-border bg-transparent text-muted-foreground",
       },
     },
     defaultVariants: { variant: "default" },
@@ -114,7 +113,7 @@ const TIER_CONFIG: Record<AnyRiskTier, TierConfig> = {
     description: "Medium grade — adequate capacity to meet obligations.",
     scoreRange: "55–69",
     className:
-      "border-amber-600/30 bg-amber-500/10 text-amber-800 dark:border-yellow-400/30 dark:bg-yellow-400/10 dark:text-yellow-300",
+      "border-yellow-600/30 bg-yellow-500/10 text-yellow-800 dark:border-yellow-400/30 dark:bg-yellow-400/10 dark:text-yellow-300",
     icon: ShieldAlert,
   },
   BB: {
@@ -130,7 +129,7 @@ const TIER_CONFIG: Record<AnyRiskTier, TierConfig> = {
     description: "Very high risk — currently vulnerable to non-payment.",
     scoreRange: "0–24",
     className:
-      "border-red-700/30 bg-red-600/10 text-red-800 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300",
+      "border-red-600/30 bg-red-500/10 text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300",
     icon: ShieldX,
   },
 };
@@ -170,7 +169,7 @@ function RiskBadgeInner(
       {highRisk && (
         <motion.span
           aria-hidden="true"
-          className="absolute inset-0 rounded-md border border-red-500/50"
+          className="absolute inset-0 rounded-md border border-red-500/50 dark:border-red-400/60"
           animate={{ opacity: [0.6, 0, 0.6], scale: [1, 1.15, 1] }}
           transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
         />

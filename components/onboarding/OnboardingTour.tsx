@@ -45,15 +45,8 @@ const SME_STEPS: TourStep[] = [
 
 const ELIGIBLE_ROUTES = ["/marketplace", "/dashboard/sme", "/dashboard/investor", "/invoice/create", "/analytics"];
 
-function stepAnalyticsInput(persona: Persona, stepIndex: number, steps: TourStep[]) {
-  const safeIndex = Math.max(0, Math.min(stepIndex, steps.length - 1));
-  const step = steps[safeIndex];
-  return {
-    persona,
-    stepIndex: safeIndex,
-    stepId: step.titleKey.replace(/Title$/, ""),
-    totalSteps: steps.length,
-  };
+function stepAnalyticsId(step: TourStep): string {
+  return step.titleKey.replace(/Title$/, "");
 }
 
 export default function OnboardingTour() {
@@ -72,6 +65,28 @@ export default function OnboardingTour() {
   const steps = persona === "sme" ? SME_STEPS : INVESTOR_STEPS;
   const stepIndex = Math.min(tour.stepIndex ?? 0, steps.length - 1);
 
+  const finishTour = (outcome: "completed" | "skipped") => {
+    const current = steps[stepIndex] ?? steps[0];
+    const context = {
+      persona,
+      stepId: current ? stepAnalyticsId(current) : "unknown",
+      stepIndex: Math.max(0, stepIndex),
+      totalSteps: steps.length,
+    };
+    if (outcome === "completed") {
+      trackOnboardingTourCompleted(context);
+    } else {
+      trackOnboardingTourSkipped(context);
+    }
+    try {
+      localStorage.setItem(TOUR_STORAGE_KEY, "true");
+    } catch {
+      // storage unavailable
+    }
+    setTourSettings({ completed: true, skipped: outcome === "skipped" });
+    setOpen(false);
+  };
+
   // Gracefully skip a step when its DOM target is absent, but only for steps
   // flagged as `optional` (e.g. the analytics page may not be reachable for
   // all users). Required steps are always shown regardless of DOM presence.
@@ -84,27 +99,12 @@ export default function OnboardingTour() {
       if (nextIndex < steps.length) {
         setTourSettings({ stepIndex: nextIndex });
       } else {
-        // No more steps — finish the tour inline (mirrors handleComplete logic).
-        trackOnboardingTourSkipped(stepAnalyticsInput(persona, stepIndex, steps));
-        try { localStorage.setItem(TOUR_STORAGE_KEY, "true"); } catch { /* storage unavailable */ }
-        setTourSettings({ completed: true, skipped: true });
-        setOpen(false);
+        // No more steps — finish the tour inline.
+        finishTour("skipped");
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, stepIndex, steps]);
-
-  // Emit a privacy-safe funnel event once per visible tour step.
-  useEffect(() => {
-    if (!enabled || !open) {
-      if (!open) lastTrackedStepRef.current = null;
-      return;
-    }
-    const trackingKey = `${persona}:${stepIndex}`;
-    if (lastTrackedStepRef.current === trackingKey) return;
-    lastTrackedStepRef.current = trackingKey;
-    trackOnboardingTourStepViewed(stepAnalyticsInput(persona, stepIndex, steps));
-  }, [enabled, open, persona, stepIndex, steps]);
 
   // Check route eligibility and completion status
   useEffect(() => {
@@ -136,23 +136,29 @@ export default function OnboardingTour() {
     }
   }, [pathname, enabled, tour.completed, tour.skipped]);
 
-  const finishTour = (outcome: "completed" | "skipped") => {
-    const input = stepAnalyticsInput(persona, stepIndex, steps);
-    if (outcome === "completed") {
-      trackOnboardingTourCompleted(input);
-    } else {
-      trackOnboardingTourSkipped(input);
+  // Emit one step-viewed funnel event per persona/step visit. Never includes
+  // PII — only the allow-listed persona, static step id, and counters (#1195).
+  useEffect(() => {
+    if (!open || !enabled) {
+      lastTrackedStepRef.current = null;
+      return;
     }
-    try {
-      localStorage.setItem(TOUR_STORAGE_KEY, "true");
-    } catch {
-      // storage unavailable
-    }
-    setTourSettings({ completed: true, skipped: true });
-    setOpen(false);
-  };
+    const current = steps[stepIndex];
+    if (!current) return;
+    const stepId = stepAnalyticsId(current);
+    const key = `${persona}:${stepIndex}:${stepId}`;
+    if (lastTrackedStepRef.current === key) return;
+    lastTrackedStepRef.current = key;
+    trackOnboardingTourStepViewed({
+      persona,
+      stepId,
+      stepIndex,
+      totalSteps: steps.length,
+    });
+  }, [open, enabled, persona, stepIndex, steps]);
 
   const handleComplete = () => finishTour("completed");
+
   const handleSkip = () => finishTour("skipped");
 
   const handleStepChange = (newIndex: number) => {
