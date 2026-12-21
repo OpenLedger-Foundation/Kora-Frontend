@@ -207,7 +207,7 @@ query tuning can never disagree about which mode is active.
 ### Client State — Zustand
 
 - **walletStore**: Persisted to `localStorage` via `zustand/middleware/persist`. Survives page refresh.
-- **invoiceStore**: Ephemeral marketplace filter/sort state.
+- **invoiceStore**: Ephemeral marketplace filter/sort state. The watchlist, comparison list and saved filter presets are persisted. Preset imports are limited to `MAX_PRESET_IMPORT_BYTES` (64 KiB of UTF-8): files are checked by `File.size` before they are read, and pasted text before it is parsed. A rejected import changes nothing and returns a `code` (`empty`, `too_large` or `invalid`).
 - **uiStore**: Ephemeral modal and transaction status.
 
 **Rule:** Never put server data in Zustand. Never put UI state in TanStack Query.
@@ -545,7 +545,14 @@ Most interactive pages are client-rendered because they require wallet state. In
 4. **IPFS content addressing.** Invoice documents are content-addressed — the CID stored on-chain is a cryptographic hash of the content, making tampering detectable.
 5. **Contract simulation.** Every transaction is simulated before signing. Simulation errors surface to the user before they're asked to sign.
 6. **No custodial funds.** The frontend never holds or transfers user funds directly. All value flows through Soroban smart contracts.
-7. **PWA Service Worker Cache Security.** Wallet-gated and sensitive routes (`/dashboard/*`, `/transactions/*`, `/invoice/create/*`, `/api/*`) are explicitly excluded from Service Worker caching (`NetworkOnly` rule in `next.config.js`) and serve HTTP `Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0` headers. Service worker update listeners guard against reloads during active wallet cryptographic signing sessions.
+7. **PWA Service Worker Cache Security.** Wallet-gated and sensitive routes (`/dashboard/*`, `/transactions/*`, `/invoice/create/*`, `/api/*`) are explicitly excluded from Service Worker caching (the first, `NetworkOnly` rule in `workboxOptions.runtimeCaching` in `next.config.js`) and serve HTTP `Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0` headers. Service worker update listeners guard against reloads during active wallet cryptographic signing sessions.
+
+   Rules for editing `runtimeCaching`:
+   - Keep it under `workboxOptions`. next-pwa ignores it at the top level and falls back to defaults that cache pages and `/api/*` responses.
+   - Match same-origin routes with `({ sameOrigin, url }) => sameOrigin && …url.pathname…`. Workbox tests a RegExp against the full URL, so `/^\/api/` never matches.
+   - Keep each function self-contained, since it is copied into `sw.js` as source text, and keep the sensitive rule first, since the first match wins.
+   - `/marketplace`, `/marketplace/<id>` and `/` are served stale-while-revalidate for up to 5 minutes. All other pages go to the network and fall back to `/offline`. Sensitive routes get a real network error instead.
+   - `__tests__/pwa-cache-security.test.ts` evaluates the rules the way Workbox does. Add new routes there.
 
 ---
 
@@ -583,7 +590,7 @@ This section provides an operational migration guide for replacing single-proces
 ### Why Migration is Needed
 
 In the default single-instance development configuration, rate limiters and temporary session registries reside in local process memory using JavaScript `Map` instances:
-- `ipRateLimitMap` and `rateLimitMap` in [`app/api/upload/route.ts`](../app/api/upload/route.ts)
+- `ipRateLimitMap`, `rateLimitMap` and `pinOwnerMap` in [`app/api/upload/route.ts`](../app/api/upload/route.ts)
 - `verifiedWallets` in [`lib/verifiedSessions.ts`](../lib/verifiedSessions.ts)
 - `kycByWallet` in [`lib/kycSessions.ts`](../lib/kycSessions.ts)
 
@@ -605,6 +612,7 @@ The table below documents all process-local in-memory state stores currently imp
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Upload IP Limiter** | `app/api/upload/route.ts` | Client IP (`x-forwarded-for` or `127.0.0.1`) | 1 minute (`60,000` ms) | 10 requests / min | `Map<string, number[]>` (sliding log) | HTTP `429 Too Many Requests` with `Retry-After: <sec>` header |
 | **Upload Wallet Limiter** | `app/api/upload/route.ts` | Wallet Address (`walletAddress`, G...) | 1 hour (`3,600,000` ms) | 10 uploads / hr | `Map<string, number[]>` (sliding log) | HTTP `429 Too Many Requests` (`Rate limit exceeded`) |
+| **Upload Pin Ownership** | `app/api/upload/route.ts` | CID returned by Pinata | Process lifetime | 10,000 CIDs (oldest evicted first) | `Map<string, string>` (CID $\to$ pinning wallet) | `DELETE /api/upload` returns `403` (`code: "not_owner"`) unless the token's wallet pinned the CID on this instance. Unknown CIDs (restart, other instance, evicted) fail closed. |
 | **Verified Sessions** | `lib/verifiedSessions.ts` | Wallet Address (`walletAddress`, G...) | Session lifetime (`expiresAt` ms) | 1 active session per wallet | `Map<string, number>` (address $\to$ exp) | Rejects upload authorization (`401 Unauthorized`) |
 | **KYC Status Registry** | `lib/kycSessions.ts` | Wallet Address (`walletAddress`, G...) | Process lifetime / until updated | Latest KYC record | `Map<string, KycRecord>` | Returns `null` if unverified |
 
@@ -658,6 +666,8 @@ sequenceDiagram
     end
 ```
 
+Before a PDF reaches VirusTotal or Pinata, its client filename is normalized by `normalizeUploadFilename` (`lib/uploadFilename.ts`): markup and control characters are stripped with `sanitizeInput`, only the last path segment is kept, the name is capped at 100 characters (Unicode preserved) and a single `.pdf` suffix is forced. Empty results fall back to `upload.pdf`.
+
 #### Step-by-Step Flow
 
 1. **CSRF & Header Extraction:** Validate CSRF token via `lib/csrf.ts`. Extract client IP from the first address in `x-forwarded-for` (falling back to `127.0.0.1`).
@@ -665,7 +675,26 @@ sequenceDiagram
 3. **Bearer Token & Session Check:** Parse Bearer token from the `Authorization` header. Verify that the token corresponds to an active, verified wallet session via `kora:session:verified:<wallet>` in Redis (mirroring `lib/verifiedSessions.ts`). If missing or expired, return `401 Unauthorized`.
 4. **Wallet Rate Limit Gate:** Extract the target wallet address from the multipart form data or JSON body. Check upload count against `kora:ratelimit:wallet:<wallet>` in Redis. If $\ge 10$ uploads occurred within the past 1 hour, return `429 Rate limit exceeded`.
 5. **Payload Validation & Antivirus:** Enforce maximum file size (10 MB), validate PDF magic bytes (`%PDF-`), and submit to VirusTotal (if `VIRUSTOTAL_API_KEY` is configured).
+   For JSON metadata uploads, `metadata` must be a JSON object no larger than `MAX_INVOICE_METADATA_BYTES` (64 KB, `lib/validations/upload.ts`) and must match either the V1 invoice schema or the legacy camelCase shape from `lib/invoiceMetadata.ts`. Unknown keys are dropped (V1 via the Zod schema, legacy via `sanitizeIpfsMetadata`) and the pin `name` goes through `sanitizeInput` (max 128 chars). Failures return `413` (`code: "metadata_too_large"`) or `400` (`code: "invalid_metadata"`) without calling Pinata.
 6. **IPFS Pinning:** Post file/metadata to Pinata using `PINATA_JWT`. Return the generated IPFS CID (`IpfsHash`) to the caller.
+
+#### Error responses
+
+Every error from `/api/upload` has the shape `{ error, code, requestId }`. `error` is a generic message; upstream detail (Pinata error bodies, VirusTotal stats, token-validation reasons) is logged with the same `requestId` via `lib/logger.ts` and never returned. Clients branch on `code` (`UploadErrorCode` in `lib/uploadScanResult.ts`), not on message text:
+
+| `code` | Status | Meaning |
+| :--- | :--- | :--- |
+| `csrf_failed` | 403 | CSRF cookie/header missing or mismatched |
+| `unauthorized` | 401 | Missing or invalid upload token |
+| `rate_limited` | 429 | IP or wallet limit hit (IP limit sends `Retry-After`) |
+| `not_configured` | 500 | `PINATA_JWT` is not set |
+| `invalid_request` | 400 | Required field missing (`file`, `walletAddress`, `metadata`, `cid`) |
+| `file_too_large` | 400 | PDF over 10 MB |
+| `invalid_file` | 400 | Missing `%PDF-` magic bytes |
+| `scan_failed` | 400 | VirusTotal rejected the file or the scan errored |
+| `upstream_error` | 502 | Pinata rejected the pin (any upstream failure) |
+| `unsupported_media_type` | 415 | Not `multipart/form-data` or `application/json` |
+| `server_error` | 500 | Unexpected failure |
 
 ---
 

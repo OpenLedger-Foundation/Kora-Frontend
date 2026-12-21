@@ -330,8 +330,16 @@ NEXT_PUBLIC_TOKEN_CONTRACT_ID=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2H
 NEXT_PUBLIC_IPFS_GATEWAY=https://gateway.pinata.cloud/ipfs
 PINATA_JWT=your_pinata_jwt_token
 
+# Trusted reverse proxies in front of the app (integer 0-10, default 1).
+# /api/upload, /api/feedback and /api/csp-report rate-limit by the client IP
+# taken that many entries from the right of x-forwarded-for (spoofed leftmost
+# entries are ignored). If no IP can be resolved, a per-request-unique key is
+# used (never a shared bucket). Invalid values throw ClientIpConfigError.
+TRUSTED_PROXY_HOPS=1
+
 # Feature Flags
 NEXT_PUBLIC_ENABLE_MOCK_DATA=true   # Set to false for live on-chain calls
+                                    # Mock upload tokens (mock_*) work only when NODE_ENV is not production
 NEXT_PUBLIC_ENABLE_DEVTOOLS=true
 NEXT_PUBLIC_ENABLE_COMPARISON=true  # Invoice comparison bar (marketplace); share via ?compare=id1,id2
 NEXT_PUBLIC_ENABLE_ONBOARDING_TOUR=false
@@ -722,3 +730,13 @@ Run it locally with:
 ```bash
 npm run test:e2e -- e2e/testnet-nightly.spec.ts
 ```
+
+# Kora Frontend
+
+## Hardware wallet browser support
+
+Hardware wallet signing (WebUSB / WebHID based devices) requires a Chromium-based browser (Chrome, Edge, Brave, Opera) on desktop. Firefox and Safari do not expose the required WebUSB/WebHID APIs, and mobile browsers are not supported for hardware wallet signing.
+
+When an unsupported browser is detected on a hardware wallet path, the app shows localized guidance (en, es, pt-BR) explaining the limitation and pointing users to a supported browser instead of failing silently.
+
+No new environment flags are required for this behavior; detection is automatic based on browser capability checks.
