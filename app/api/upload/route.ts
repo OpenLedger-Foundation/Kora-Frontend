@@ -1,9 +1,16 @@
+import { resolveClientIp } from "@/lib/clientIp";
 import { NextRequest, NextResponse } from "next/server";
+import { normalizeUploadFilename } from "@/lib/uploadFilename";
 import { Buffer } from "node:buffer";
-import { verifyUploadToken } from "@/lib/security";
+import { sanitizeInput, sanitizeIpfsMetadata, verifyUploadToken } from "@/lib/security";
 import { logger } from "@/lib/logger";
 import { verifyCsrf } from "@/lib/csrf";
-import { MAX_INVOICE_PDF_BYTES } from "@/lib/validations/upload";
+import { MAX_INVOICE_METADATA_BYTES, MAX_INVOICE_PDF_BYTES } from "@/lib/validations/upload";
+import {
+  detectMetadataVersion,
+  legacyInvoiceMetadataSchema,
+  validateInvoiceMetadata,
+} from "@/lib/invoiceMetadata";
 
 const PINATA_BASE = "https://api.pinata.cloud";
 const PINATA_JWT = process.env.PINATA_JWT ?? "";
@@ -25,6 +32,25 @@ const rateLimitMap = new Map<string, number[]>();
 const IP_RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
 const IP_RATE_LIMIT_MAX = 10;
 const ipRateLimitMap = new Map<string, number[]>();
+
+// In-memory pin ownership: CID -> wallet that pinned it through this route.
+// DELETE only unpins CIDs recorded here for the caller's wallet. Same
+// single-instance caveat as the rate limiters above: after a restart, or on
+// another instance, the CID is unknown and unpin fails closed (403 not_owner).
+// Bounded; the oldest entries are evicted first, which only ever removes access.
+const PIN_OWNER_MAX = 10_000;
+const pinOwnerMap = new Map<string, string>();
+
+function recordPinOwner(cid: string | undefined, wallet: string) {
+  if (!cid) return;
+  pinOwnerMap.delete(cid);
+  pinOwnerMap.set(cid, wallet);
+  while (pinOwnerMap.size > PIN_OWNER_MAX) {
+    const oldest = pinOwnerMap.keys().next().value;
+    if (oldest === undefined) break;
+    pinOwnerMap.delete(oldest);
+  }
+}
 
 function resetIpRateLimit() {
   ipRateLimitMap.clear();
@@ -134,6 +160,33 @@ async function virusScan(buffer: Buffer, filename: string): Promise<VirusScanRes
   }
 }
 
+type MetadataCheck =
+  | { ok: true; metadata: Record<string, unknown> }
+  | { ok: false; status: 400 | 413; code: "invalid_metadata" | "metadata_too_large"; error: string };
+
+/**
+ * Validate JSON metadata before it is pinned. Accepts the versioned V1 invoice
+ * schema and the legacy camelCase shape (lib/invoiceMetadata.ts); anything else
+ * is rejected. Unknown keys are dropped, so only the known shape is pinned.
+ */
+function checkJsonMetadata(raw: unknown): MetadataCheck {
+  if (!isRecord(raw) || Array.isArray(raw)) {
+    return { ok: false, status: 400, code: "invalid_metadata", error: "metadata must be a JSON object" };
+  }
+  if (Buffer.byteLength(JSON.stringify(raw), "utf8") > MAX_INVOICE_METADATA_BYTES) {
+    return { ok: false, status: 413, code: "metadata_too_large", error: "metadata is too large" };
+  }
+
+  const version = detectMetadataVersion(raw);
+  if (version === "1.0") {
+    const result = validateInvoiceMetadata(raw);
+    if (result.success) return { ok: true, metadata: result.data };
+  } else if (version === "legacy" && legacyInvoiceMetadataSchema.safeParse(raw).success) {
+    return { ok: true, metadata: sanitizeIpfsMetadata(raw) };
+  }
+  return { ok: false, status: 400, code: "invalid_metadata", error: "metadata is not valid invoice metadata" };
+}
+
 function checkRateLimit(wallet: string) {
   const now = Date.now();
   const arr = rateLimitMap.get(wallet) || [];
@@ -148,15 +201,16 @@ export async function POST(req: NextRequest) {
   const requestId = (req as Request & { headers: Headers }).headers.get("x-request-id") ?? crypto.randomUUID();
 
   const csrfError = verifyCsrf(req);
-  if (csrfError) return csrfError;
+  if (csrfError) {
+    return NextResponse.json({ error: "CSRF validation failed", code: "csrf_failed", requestId }, { status: csrfError.status });
+  }
 
   // 1. IP rate limiting (10 req/min)
-  const forwardedFor = req.headers.get("x-forwarded-for");
-  const clientIp = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+  const clientIp = resolveClientIp(req.headers);
   const limitResult = checkIpRateLimit(clientIp);
   if (!limitResult.allowed) {
     return NextResponse.json(
-      { error: "Too many requests. Please try again later.", requestId },
+      { error: "Too many requests. Please try again later.", code: "rate_limited", requestId },
       {
         status: 429,
         headers: {
@@ -167,18 +221,20 @@ export async function POST(req: NextRequest) {
   }
   try {
     if (!PINATA_JWT) {
-      return NextResponse.json({ error: "Pinata JWT not configured", requestId }, { status: 500 });
+      logger.error("[pinata-proxy] PINATA_JWT not configured", { requestId, route: "/api/upload" });
+      return NextResponse.json({ error: "Upload service unavailable", code: "not_configured", requestId }, { status: 500 });
     }
 
     // ── Verify upload signing token (Issue #275) ──────────────────────────
     const authHeader = req.headers.get("authorization") ?? "";
     const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
     if (!bearerToken) {
-      return NextResponse.json({ error: "Unauthorized: missing token", requestId }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized: missing token", code: "unauthorized", requestId }, { status: 401 });
     }
     const authResult = verifyUploadToken(bearerToken);
     if (!authResult.ok) {
-      return NextResponse.json({ error: `Unauthorized: ${authResult.error}`, requestId }, { status: 401 });
+      logger.warn("[pinata-proxy] token rejected", { requestId, route: "/api/upload", reason: authResult.error });
+      return NextResponse.json({ error: "Unauthorized", code: "unauthorized", requestId }, { status: 401 });
     }
 
     const contentType = req.headers.get("content-type") || "";
@@ -189,28 +245,31 @@ export async function POST(req: NextRequest) {
       const file = form.get("file") as File | null;
       const wallet = form.get("walletAddress")?.toString();
 
-      if (!file) return NextResponse.json({ error: "file is required", requestId }, { status: 400 });
-      if (!wallet) return NextResponse.json({ error: "walletAddress is required", requestId }, { status: 400 });
+      if (!file) return NextResponse.json({ error: "file is required", code: "invalid_request", requestId }, { status: 400 });
+      if (!wallet) return NextResponse.json({ error: "walletAddress is required", code: "invalid_request", requestId }, { status: 400 });
 
       // Rate limit per wallet
       if (!checkRateLimit(wallet)) {
-        return NextResponse.json({ error: "Rate limit exceeded", requestId }, { status: 429 });
+        return NextResponse.json({ error: "Rate limit exceeded", code: "rate_limited", requestId }, { status: 429 });
       }
 
       const arrayBuffer = await file.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
 
       // Size check
-      if (buffer.length > MAX_INVOICE_PDF_BYTES) return NextResponse.json({ error: "File too large", requestId }, { status: 400 });
+      if (buffer.length > MAX_INVOICE_PDF_BYTES) return NextResponse.json({ error: "File too large", code: "file_too_large", requestId }, { status: 400 });
 
       // Magic byte validation for PDF: %PDF-
       const magic = buffer.slice(0, 5).toString("utf8");
-      if (magic !== "%PDF-") return NextResponse.json({ error: "Invalid PDF file", requestId }, { status: 400 });
+      if (magic !== "%PDF-") return NextResponse.json({ error: "Invalid PDF file", code: "invalid_file", requestId }, { status: 400 });
 
       // Virus scan (optional)
-      const filename = file.name || "upload.pdf";
+      const filename = normalizeUploadFilename(file.name);
       const scan = await virusScan(buffer, filename);
-      if (!scan.ok) return NextResponse.json({ error: `Virus scan failed: ${scan.error || JSON.stringify(scan.stats)}`, requestId }, { status: 400 });
+      if (!scan.ok) {
+        logger.warn("[pinata-proxy] virus scan rejected upload", { requestId, route: "/api/upload", error: scan.error, stats: scan.stats });
+        return NextResponse.json({ error: "File rejected by security scan", code: "scan_failed", requestId }, { status: 400 });
+      }
 
       // Forward to Pinata
       const forwardForm = new FormData();
@@ -225,9 +284,11 @@ export async function POST(req: NextRequest) {
 
       const pinJson = (await readJsonRecord(pinRes)) as PinataResponse;
       if (!pinRes.ok) {
-        return NextResponse.json({ error: `Pinata error: ${pinJson?.error || pinRes.status}`, requestId }, { status: 502 });
+        logger.error("[pinata-proxy] pin failed", { requestId, route: "/api/upload", status: pinRes.status, error: pinJson?.error });
+        return NextResponse.json({ error: "Upload to IPFS failed", code: "upstream_error", requestId }, { status: 502 });
       }
 
+      recordPinOwner(pinJson.IpfsHash, authResult.walletAddress);
       logger.info("[pinata-proxy] upload", { requestId, route: "/api/upload", wallet, cid: pinJson.IpfsHash });
       return NextResponse.json({ cid: pinJson.IpfsHash });
     }
@@ -237,15 +298,18 @@ export async function POST(req: NextRequest) {
       const body = await readJsonRecord(new Response(JSON.stringify(await req.json())));
       const wallet = getString(body.walletAddress);
       const metadata = body.metadata;
-      const name = getString(body.name) || "metadata";
+      const name = sanitizeInput(getString(body.name), 128) || "metadata";
 
-      if (!wallet || !metadata) return NextResponse.json({ error: "walletAddress and metadata are required", requestId }, { status: 400 });
+      if (!wallet || !metadata) return NextResponse.json({ error: "walletAddress and metadata are required", code: "invalid_request", requestId }, { status: 400 });
 
       if (!checkRateLimit(wallet)) {
-        return NextResponse.json({ error: "Rate limit exceeded", requestId }, { status: 429 });
+        return NextResponse.json({ error: "Rate limit exceeded", code: "rate_limited", requestId }, { status: 429 });
       }
 
-      // Optional: could run lightweight metadata checks here
+      const checked = checkJsonMetadata(metadata);
+      if (!checked.ok) {
+        return NextResponse.json({ error: checked.error, code: checked.code, requestId }, { status: checked.status });
+      }
 
       const pinRes = await fetch(`${PINATA_BASE}/pinning/pinJSONToIPFS`, {
         method: "POST",
@@ -253,20 +317,24 @@ export async function POST(req: NextRequest) {
           "Content-Type": "application/json",
           Authorization: `Bearer ${PINATA_JWT}`,
         },
-        body: JSON.stringify({ pinataMetadata: { name }, pinataContent: metadata }),
+        body: JSON.stringify({ pinataMetadata: { name }, pinataContent: checked.metadata }),
       });
 
       const pinJson = (await readJsonRecord(pinRes)) as PinataResponse;
-      if (!pinRes.ok) return NextResponse.json({ error: `Pinata error: ${pinJson?.error || pinRes.status}`, requestId }, { status: 502 });
+      if (!pinRes.ok) {
+        logger.error("[pinata-proxy] json pin failed", { requestId, route: "/api/upload", status: pinRes.status, error: pinJson?.error });
+        return NextResponse.json({ error: "Upload to IPFS failed", code: "upstream_error", requestId }, { status: 502 });
+      }
 
+      recordPinOwner(pinJson.IpfsHash, authResult.walletAddress);
       logger.info("[pinata-proxy] json", { requestId, route: "/api/upload", wallet, cid: pinJson.IpfsHash });
       return NextResponse.json({ cid: pinJson.IpfsHash });
     }
 
-    return NextResponse.json({ error: "Unsupported content type", requestId }, { status: 415 });
+    return NextResponse.json({ error: "Unsupported content type", code: "unsupported_media_type", requestId }, { status: 415 });
   } catch (err) {
     logger.error("[pinata-proxy] error", { requestId, route: "/api/upload", error: err });
-    return NextResponse.json({ error: "Server error", requestId }, { status: 500 });
+    return NextResponse.json({ error: "Server error", code: "server_error", requestId }, { status: 500 });
   }
 }
 
@@ -276,16 +344,25 @@ export async function DELETE(req: Request) {
     const authHeader = req.headers.get("authorization") ?? "";
     const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
     if (!bearerToken) {
-      return NextResponse.json({ error: "Unauthorized: missing token", requestId }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized: missing token", code: "unauthorized", requestId }, { status: 401 });
     }
     const authResult = verifyUploadToken(bearerToken);
     if (!authResult.ok) {
-      return NextResponse.json({ error: `Unauthorized: ${authResult.error}`, requestId }, { status: 401 });
+      logger.warn("[pinata-proxy] token rejected", { requestId, route: "/api/upload", reason: authResult.error });
+      return NextResponse.json({ error: "Unauthorized", code: "unauthorized", requestId }, { status: 401 });
     }
 
     const { cid } = await req.json();
     if (!cid) {
-      return NextResponse.json({ error: "cid is required", requestId }, { status: 400 });
+      return NextResponse.json({ error: "cid is required", code: "invalid_request", requestId }, { status: 400 });
+    }
+
+    if (pinOwnerMap.get(cid) !== authResult.walletAddress) {
+      logger.warn("[pinata-proxy] unpin denied", { requestId, route: "/api/upload", cid });
+      return NextResponse.json(
+        { error: "Forbidden: CID was not pinned by this wallet", code: "not_owner", requestId },
+        { status: 403 }
+      );
     }
 
     if (PINATA_JWT) {
@@ -295,9 +372,10 @@ export async function DELETE(req: Request) {
       });
     }
 
+    pinOwnerMap.delete(cid);
     return NextResponse.json({ ok: true, cid });
   } catch (err) {
     logger.error("[pinata-proxy] unpin error", { requestId, route: "/api/upload", error: err });
-    return NextResponse.json({ error: "Server error", requestId }, { status: 500 });
+    return NextResponse.json({ error: "Server error", code: "server_error", requestId }, { status: 500 });
   }
 }

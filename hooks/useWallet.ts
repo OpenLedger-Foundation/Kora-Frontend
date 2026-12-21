@@ -774,6 +774,9 @@ export function useWallet() {
     try {
       const res = await fetchWithCsrf("/api/auth/challenge", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // Bind the challenge to this wallet; fetchWithCsrf adds the CSRF header.
+        body: JSON.stringify({ publicKey }),
       });
       if (!res.ok) {
         throw new VerifyError(
@@ -787,7 +790,7 @@ export function useWallet() {
       console.error("Error requesting challenge:", error);
       throw error;
     }
-  }, []);
+  }, [publicKey]);
 
   const verifyOwnership = useCallback(async (): Promise<boolean> => {
     if (!isConnected || !address || !publicKey) {

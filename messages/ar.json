@@ -196,6 +196,11 @@
     }
   },
   "marketplace": {
+    "presetImport": {
+      "tooLarge": "حجم الاستيراد أكبر من {max} كيبيبايت. اختر ملفًا أصغر أو الصق نصًا أقل.",
+      "empty": "لا يوجد ما يمكن استيراده. اختر ملفًا أو الصق JSON للإعدادات المسبقة المصدَّرة.",
+      "unreadable": "تعذّرت قراءة الملف. حاول اختياره مرة أخرى."
+    },
     "title": "سوق الفواتير",
     "subtitle": "جارٍ اكتشاف الصفقات...",
     "showing": "عرض {count} فاتورة مدرجة",
@@ -338,6 +343,10 @@
       "closeAriaLabel": "إغلاق قائمة المراقبة",
       "title": "قائمة المراقبة",
       "watchedCount": "{count, plural, zero {# فاتورة مُتابعة} one {فاتورة مُتابعة واحدة} two {فاتورتان مُتابعتان} few {# فواتير مُتابعة} many {# فاتورة مُتابعة} other {# فاتورة مُتابعة}}",
+      "capacityLabel": "تم استخدام {count} من {max} أماكن في قائمة المراقبة",
+      "limitReachedTitle": "تم الوصول إلى حد قائمة المراقبة",
+      "limitReached": "يمكنك متابعة حتى {max} فاتورة. أزل واحدة لإضافة أخرى، أو قم بترقية خطتك لزيادة سعة قائمة المراقبة.",
+      "upgradeHint": "قم بترقية خطتك لفتح المزيد من أماكن قائمة المراقبة وتنبيهات ذات أولوية.",
       "emptyState": "ميّز فاتورة بنجمة لتتبعها هنا.",
       "raised": "تم جمعها",
       "unstar": "إلغاء تمييز {invoiceNumber} بنجمة",
@@ -439,6 +448,10 @@
     },
     "hint": {
       "minRemaining": "الحد الأدنى: ${min} · الطاقة المتبقية: ${remaining}"
+    },
+    "fundingSlider": {
+      "label": "شريط تمرير مبلغ التمويل",
+      "rangeHint": "الحد الأدنى {min} · الخطوة {step}"
     },
     "ipfsLoadingPreview": "جارٍ تحميل معاينة المستند…",
     "ipfsRetry": "إعادة المحاولة",
@@ -683,6 +696,9 @@
     "goBack": "رجوع"
   },
   "investorDashboard": {
+    "positionReport": {
+      "printFailed": "تعذّر فتح نافذة الطباعة. جرّب متصفحًا آخر."
+    },
     "title": "لوحة المستثمر",
     "subtitle": "تتبع محفظة تمويل فواتيرك",
     "browseMarketplace": "تصفح السوق",
@@ -909,7 +925,10 @@
   "charts": {
     "titles": { "portfolio": "نمو المحفظة", "yield": "العائد بمرور الوقت", "risk": "توزيع المخاطر", "monthly": "العوائد الشهرية", "allocation": "خريطة توزيع المحفظة", "benchmark": "مقارنة المؤشرات المرجعية" },
     "series": { "value": "القيمة", "yield": "العائد", "allocation": "التوزيع", "return": "العائد", "portfolio": "المحفظة" },
-    "empty": { "portfolio": "لا تتوفر بيانات للمحفظة", "yield": "لا تتوفر بيانات للعائد", "risk": "لا تتوفر بيانات للمخاطر", "monthly": "لا تتوفر بيانات للعوائد الشهرية", "allocation": "لا تتوفر بيانات للتوزيع", "benchmark": "لا تتوفر بيانات للمؤشرات المرجعية" }
+    "empty": { "portfolio": "لا تتوفر بيانات للمحفظة", "yield": "لا تتوفر بيانات للعائد", "risk": "لا تتوفر بيانات للمخاطر", "monthly": "لا تتوفر بيانات للعوائد الشهرية", "allocation": "لا تتوفر بيانات للتوزيع", "benchmark": "لا تتوفر بيانات للمؤشرات المرجعية" },
+    "columns": { "month": "الشهر", "value": "القيمة", "yield": "العائد", "riskTier": "مستوى المخاطر", "allocation": "التوزيع", "return": "العائد" },
+    "exporting": "جارٍ التصدير…",
+    "exportError": "تعذّر تصدير {chart}. يُرجى المحاولة مرة أخرى."
   },
     "exportPortfolio": "تصدير CSV للمحفظة",
     "exportYield": "تصدير CSV للعوائد",
@@ -966,6 +985,9 @@
       "downloadDigest": "تنزيل ملخص المحفظة كملف PDF",
       "resetFilters": "إعادة تعيين الفلاتر",
       "exportData": "تصدير بيانات {label}",
+      "exportChartGroup": "تصدير {chart}",
+      "exportChartCsv": "تصدير {chart} بصيغة CSV",
+      "exportChartPng": "تصدير {chart} بصيغة PNG",
       "fromDate": "من تاريخ",
       "toDate": "إلى تاريخ"
     }
@@ -1177,6 +1199,8 @@
     "descriptionDefault": "أثبت ملكيتك لهذه المحفظة بتوقيع رسالة. دون معاملات أو رسوم غاز.",
     "messageToSign": "الرسالة المراد توقيعها:",
     "challengeLabel": "رسالة التحدي المراد توقيعها",
+    "challengeExpiresIn": "ينتهي التحدي خلال {time}",
+    "challengeExpired": "انتهت صلاحية هذا التحدي. أغلق وحاول مرة أخرى للحصول على تحدٍّ جديد.",
     "sessionExpiresIn": "تنتهي الجلسة خلال {time}",
     "signAndVerify": "توقيع والتحقق",
     "verifying": "جارٍ التحقق…",
@@ -1271,6 +1295,8 @@
       "exported": "تم تصدير التفضيلات.",
       "exportFailed": "تعذّر تصدير التفضيلات.",
       "imported": "تم استيراد التفضيلات.",
+      "importedWithSkipped": "تم استيراد التفضيلات. دفتر العناوين: {added, plural, zero {لم تتم إضافة أي إدخال} one {تمت إضافة إدخال واحد} two {تمت إضافة إدخالين} few {تمت إضافة # إدخالات} many {تمت إضافة # إدخالًا} other {تمت إضافة # إدخال}}، {skipped, plural, zero {ولم يتم تخطي أي إدخال} one {وتم تخطي إدخال واحد} two {وتم تخطي إدخالين} few {وتم تخطي # إدخالات} many {وتم تخطي # إدخالًا} other {وتم تخطي # إدخال}} (غير صالحة أو مكررة أو تتجاوز الحد البالغ {max}).",
+      "importedWithoutAddressBook": "تم استيراد التفضيلات، لكن دفتر العناوين في هذا الملف غير صالح وتم تخطيه.",
       "importFailed": "تعذّر الاستيراد. تحقق من الملف وعبارة المرور."
     },
     "notifications": {
@@ -1521,6 +1547,19 @@
     "invoiceRepaidDesc": "تم سداد الفاتورة رقم {tokenId} بالكامل",
     "invoiceCancelled": "تم إلغاء الفاتورة",
     "invoiceCancelledDesc": "تم إلغاء الفاتورة رقم {tokenId}"
+  },
+  "fileInput": {
+    "validating": "جارٍ التحقق من ملف PDF…",
+    "progressLabel": "تقدم التحقق من ملف PDF",
+    "cancel": "إلغاء",
+    "cancelLabel": "إلغاء التحقق من ملف PDF",
+    "errors": {
+      "tooLarge": "الملف كبير جدًا (الحد الأقصى {maxSizeMB}ميغابايت): {filename}",
+      "invalidType": "يتم قبول ملفات PDF فقط: {filename}",
+      "invalidHeader": "يتم قبول ملفات PDF فقط",
+      "empty": "الملف فارغ",
+      "invalidSelection": "اختيار ملف غير صالح"
+    }
   },
   "language": {
     "label": "اللغة",

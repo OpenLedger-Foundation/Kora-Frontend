@@ -7,6 +7,7 @@ import { markWalletVerified } from "@/lib/verifiedSessions";
 import {
   consumeNonce,
   getNonceCreatedAt,
+  getNonceOwner,
   NONCE_TTL_MS,
 } from "../challenge/store";
 
@@ -22,7 +23,8 @@ export type VerifyErrorCode =
   | "nonce_unknown"
   | "nonce_used"
   | "bad_signature"
-  | "bad_format";
+  | "bad_format"
+  | "public_key_mismatch";
 
 interface VerifyResponse {
   verified: boolean;
@@ -37,6 +39,7 @@ const STATUS: Record<VerifyErrorCode, number> = {
   nonce_unknown: 401,
   bad_signature: 401,
   nonce_used: 409,
+  public_key_mismatch: 401,
 };
 
 const MESSAGES: Record<VerifyErrorCode, string> = {
@@ -45,6 +48,7 @@ const MESSAGES: Record<VerifyErrorCode, string> = {
   nonce_unknown: "Challenge nonce not found. Please request a new challenge.",
   nonce_used: "Challenge already used. Please request a new challenge.",
   bad_signature: "Signature verification failed",
+  public_key_mismatch: "Challenge was not issued to this public key",
 };
 
 /** Max tolerated clock skew for a challenge timestamp in the future. */
@@ -101,11 +105,11 @@ export async function POST(request: NextRequest): Promise<NextResponse<VerifyRes
 
     // "Kora Protocol authentication: {timestamp}:{nonce}"
     const challengeMatch = challenge.match(
-      /^Kora Protocol authentication: (\d+):([a-f0-9]+)$/
+      /^Kora Protocol authentication: (G[A-Z2-7]{55}):(\d+):([a-f0-9]+)$/
     );
     if (!challengeMatch) return fail("bad_format");
 
-    const [, timestampStr, nonce] = challengeMatch;
+    const [, challengeKey, timestampStr, nonce] = challengeMatch;
     const challengeTimestamp = parseInt(timestampStr, 10);
     const now = Date.now();
 
@@ -123,11 +127,22 @@ export async function POST(request: NextRequest): Promise<NextResponse<VerifyRes
 
     if (now - createdAt > CHALLENGE_MAX_AGE_MS) return fail("challenge_expired");
 
+    // Wallet binding: the nonce must be redeemed by the key it was issued to.
+    // The nonce is consumed either way so a mismatch cannot be retried.
+    const ownerMatches =
+      getNonceOwner(nonce) === publicKey && challengeKey === publicKey;
+
     if (!consumeNonce(nonce)) {
       logger.warn("Replay attack detected: nonce already used", { requestId, route: "/api/auth/verify" });
       return fail("nonce_used");
     }
 
+    if (!ownerMatches) {
+      logger.warn("Challenge nonce redeemed by a different public key", { requestId, route: "/api/auth/verify" });
+      return fail("public_key_mismatch");
+    }
+
+    // Verify the signature using Stellar SDK's Keypair
     try {
       const keypair = StellarSdk.Keypair.fromPublicKey(publicKey);
       const valid = keypair.verify(
