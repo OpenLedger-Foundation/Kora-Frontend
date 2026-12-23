@@ -176,6 +176,42 @@ export function formatApr(
   return `${formatted}% APR`;
 }
 
+function isFiniteNumberValue(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+/**
+ * Compute expected return and net yield for an invoice investment.
+ *
+ * Formula: amount * (1 + (apr/100) * (days/365))
+ *
+ * Returns `null` for malformed inputs (non-finite numbers, negative amount/apr/days)
+ * so callers can render explicit fallback copy instead of NaN/Infinity.
+ */
+export function computeYield(
+  amount: number,
+  apr: number,
+  daysToMaturity: number,
+): { expectedReturn: number; netYield: number } | null {
+  if (
+    !isFiniteNumberValue(amount) ||
+    !isFiniteNumberValue(apr) ||
+    !isFiniteNumberValue(daysToMaturity)
+  ) {
+    return null;
+  }
+  if (amount <= 0 || apr < 0 || daysToMaturity < 0) return null;
+  if (apr === 0 || daysToMaturity === 0) {
+    return { expectedReturn: amount, netYield: 0 };
+  }
+  const expectedReturn = amount * (1 + (apr / 100) * (daysToMaturity / 365));
+  const netYield = expectedReturn - amount;
+  if (!isFiniteNumberValue(expectedReturn) || !isFiniteNumberValue(netYield)) {
+    return null;
+  }
+  return { expectedReturn, netYield };
+}
+
 /** Format a date string. format: "short" = "Jan 5, 2025", "long" = "January 5, 2025", "relative" = relative time */
 export function formatDate(
   dateStr: string | null | undefined,
