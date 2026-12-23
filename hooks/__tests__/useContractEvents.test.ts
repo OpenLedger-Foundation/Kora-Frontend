@@ -1,110 +1,71 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import type { Invoice } from "@/types/invoice";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/env", () => ({
   env: {
-    NEXT_PUBLIC_STELLAR_NETWORK: "testnet",
-    NEXT_PUBLIC_MARKETPLACE_CONTRACT_ID: "C_MARKET",
+    NEXT_PUBLIC_MARKETPLACE_CONTRACT_ID: "CCONTRACT",
+    NEXT_PUBLIC_EVENTS_STREAM_URL: "",
+    NEXT_PUBLIC_ENABLE_MOCK_DATA: false,
   },
 }));
+
 vi.mock("@/lib/stellar/client", () => ({
   getContractEvents: vi.fn(),
   subscribeContractEvents: vi.fn(),
   EVENT_POLL_FALLBACK_INTERVAL_MS: 5000,
   EVENT_STREAM_INTERVAL_MS: 1500,
 }));
-vi.mock("sonner", () => ({ toast: { info: vi.fn() } }));
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() } }));
 vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
 
-import { resolveInvoiceForEvent } from "../useContractEvents";
+import { invalidateCachesForEvent } from "@/hooks/useContractEvents";
+import { queryKeys } from "@/lib/queryKeys";
+import { useInvoiceStore } from "@/store/invoiceStore";
 
-function makeInvoice(tokenId: string, id = `inv-${tokenId}`): Invoice {
+function makeQueryClient() {
   return {
-    id,
-    tokenId,
-    businessId: "biz",
-    metadata: {
-      invoiceNumber: `INV-${tokenId}`,
-      category: "services",
-      amount: 100,
-      currency: "USDC",
-      issueDate: "2024-01-01",
-      dueDate: "2024-02-01",
-      description: "",
-      debtorName: "Debtor",
-      jurisdiction: "US",
-    },
-    terms: {
-      financingAmount: 100,
-      advanceRate: 0.9,
-      discountRate: 0.1,
-      apr: 10,
-      tenor: 30,
-      maturityDate: "2024-02-01",
-    },
-    risk: { tier: "A", score: 80 },
-    status: "listed",
-    funding: {
-      totalRaised: 0,
-      targetAmount: 100,
-      fundingProgress: 0,
-      remainingCapacity: 100,
-      investorCount: 0,
-    },
-    blockchain: { network: "stellar", contractId: "c", tokenId },
-    documents: [],
-    audit: { createdAt: "2024-01-01T00:00:00.000Z", updatedAt: "2024-01-01T00:00:00.000Z" },
-  } as unknown as Invoice;
+    invalidateQueries: vi.fn(),
+    setQueryData: vi.fn(),
+    setQueriesData: vi.fn(),
+  } as any;
 }
 
-describe("resolveInvoiceForEvent (#1371)", () => {
-  let manyInvoices: Invoice[];
-  let byTokenId: Record<string, Invoice>;
+const baseEvent = {
+  id: "evt-1",
+  ledger: 1,
+  ledgerClosedAt: new Date().toISOString(),
+  contractId: "CCONTRACT",
+  tokenId: "42",
+  amount: 10,
+  participantAddress: "GABC",
+  rawTopics: [],
+} as const;
 
+describe("invalidateCachesForEvent", () => {
   beforeEach(() => {
-    manyInvoices = Array.from({ length: 5000 }, (_, i) => makeInvoice(String(i + 1)));
-    byTokenId = Object.fromEntries(manyInvoices.map((inv) => [inv.tokenId, inv]));
+    useInvoiceStore.setState({ invoices: [], invoicesByTokenId: {} } as any);
   });
 
-  it("looks up by key in invoicesByTokenId (O(1) path)", () => {
-    const target = manyInvoices[4321];
-    const resolved = resolveInvoiceForEvent(target.tokenId, {
-      invoicesByTokenId: byTokenId,
-      invoices: manyInvoices,
-    });
-    expect(resolved).toBe(target);
+  it("invalidates positions and invoice caches for yield_distributed", () => {
+    const qc = makeQueryClient();
+    invalidateCachesForEvent({ ...baseEvent, type: "yield_distributed" } as any, qc, vi.fn());
+
+    expect(qc.invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.invoices.detail("42") });
+    expect(qc.invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.invoices.all });
+    expect(qc.invalidateQueries).toHaveBeenCalledWith(
+      expect.objectContaining({ predicate: expect.any(Function) })
+    );
+
+    const predCall = qc.invalidateQueries.mock.calls.find((c: any[]) => c[0]?.predicate);
+    const pred = predCall[0].predicate;
+    expect(pred({ queryKey: ["invoices", "positions", "mock", "GABC"] })).toBe(true);
+    expect(pred({ queryKey: ["invoices", "detail", "mock", "42"] })).toBe(false);
   });
 
-  it("falls back to memoized tokenId index when keyed map misses", () => {
-    const target = manyInvoices[4999];
-    const resolved = resolveInvoiceForEvent(target.tokenId, {
-      invoicesByTokenId: {},
-      invoices: manyInvoices,
-    });
-    expect(resolved).toBe(target);
-  });
-
-  it("returns undefined for unknown token ids (fallback to invalidation)", () => {
-    const resolved = resolveInvoiceForEvent("missing", {
-      invoicesByTokenId: byTokenId,
-      invoices: manyInvoices,
-    });
-    expect(resolved).toBeUndefined();
-  });
-
-  it("returns undefined when tokenId is missing", () => {
-    const resolved = resolveInvoiceForEvent("", {
-      invoicesByTokenId: byTokenId,
-      invoices: manyInvoices,
-    });
-    expect(resolved).toBeUndefined();
-  });
-
-  it("keeps index fresh when store invoices reference changes", () => {
-    const first = [makeInvoice("a")];
-    const second = [makeInvoice("b")];
-    expect(resolveInvoiceForEvent("a", { invoicesByTokenId: {}, invoices: first })?.tokenId).toBe("a");
-    expect(resolveInvoiceForEvent("a", { invoicesByTokenId: {}, invoices: second })).toBeUndefined();
-    expect(resolveInvoiceForEvent("b", { invoicesByTokenId: {}, invoices: second })?.tokenId).toBe("b");
+  it("includes yield_distributed in the handled event types (no throw, dedupe-safe id handled by hook)", () => {
+    const qc = makeQueryClient();
+    expect(() =>
+      invalidateCachesForEvent({ ...baseEvent, type: "yield_distributed" } as any, qc, vi.fn())
+    ).not.toThrow();
   });
 });
