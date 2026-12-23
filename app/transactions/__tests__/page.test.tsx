@@ -35,6 +35,7 @@ vi.mock("@/lib/security", () => ({
 }));
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string) => {
     // Return leaf key for predictable assertions
     const leaf = key.split(".").pop() ?? key;
