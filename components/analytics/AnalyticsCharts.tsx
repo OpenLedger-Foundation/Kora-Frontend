@@ -168,7 +168,7 @@ function ChartExportActions({
   if (!onCsv && !onPng) return null;
   return (
     <div
-      className="flex items-center gap-1"
+      className="flex shrink-0 items-center gap-1"
       role="group"
       aria-label={t("a11y.exportChartGroup", { chart: chartTitle })}
     >
@@ -323,7 +323,7 @@ export default function AnalyticsCharts({
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         {/* Portfolio Growth */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="text-base">{t("charts.titles.portfolio")}</CardTitle>
             {onExport && !hasChartExportActions && (
               <button
@@ -378,7 +378,7 @@ export default function AnalyticsCharts({
 
         {/* Yield */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="text-base">{t("charts.titles.yield")}</CardTitle>
             {onExport && !hasChartExportActions && (
               <button
@@ -435,7 +435,7 @@ export default function AnalyticsCharts({
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         {/* Risk Distribution */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="text-base">{t("charts.titles.risk")}</CardTitle>
             {onExport && !hasChartExportActions && (
               <button
@@ -485,7 +485,7 @@ export default function AnalyticsCharts({
 
         {/* Monthly Returns */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="text-base">{t("charts.titles.monthly")}</CardTitle>
             {onExport && !hasChartExportActions && (
               <button
