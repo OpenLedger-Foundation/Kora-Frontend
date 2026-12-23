@@ -250,6 +250,42 @@ export function exportCsv<T extends Record<string, unknown>>(
   URL.revokeObjectURL(url);
 }
 
+/** Escapes text values per RFC 5545 (\, \; \\ and newlines). */
+export function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\r\n|\r|\n/g, "\\n");
+}
+
+/** Folds a content line to 75 octets per RFC 5545, without splitting code points. */
+export function foldIcsLine(line: string): string {
+  const maxOctets = 75;
+  const encoder = new TextEncoder();
+  if (encoder.encode(line).length <= maxOctets) return line;
+
+  let result = "";
+  let current = "";
+  let currentOctets = 0;
+
+  for (const char of line) {
+    const charOctets = encoder.encode(char).length;
+    const limit = result === "" ? maxOctets : maxOctets - 1;
+    if (currentOctets + charOctets > limit && current !== "") {
+      result += (result === "" ? "" : "\r\n ") + current;
+      current = char;
+      currentOctets = charOctets;
+    } else {
+      current += char;
+      currentOctets += charOctets;
+    }
+  }
+
+  result += (result === "" ? "" : "\r\n ") + current;
+  return result;
+}
+
 /**
  * exportInvoiceCalendarIcs — exports an invoice repayment/maturity date as an ICS calendar file.
  *
@@ -286,16 +322,16 @@ export function exportInvoiceCalendarIcs(invoice: {
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:invoice-${invoice.id}@kora.finance`,
+    `UID:${escapeIcsText(`invoice-${invoice.id}@kora.finance`)}`,
     `DTSTAMP:${nowStr}`,
     `DTSTART:${startStr}`,
     `DTEND:${endStr}`,
-    `SUMMARY:${summary}`,
-    `DESCRIPTION:${description}`,
+    `SUMMARY:${escapeIcsText(summary)}`,
+    `DESCRIPTION:${escapeIcsText(description)}`,
     "STATUS:CONFIRMED",
     "END:VEVENT",
     "END:VCALENDAR",
-  ];
+  ].map(foldIcsLine);
 
   const blob = new Blob([icsLines.join("\r\n")], {
     type: "text/calendar;charset=utf-8;",
