@@ -39,18 +39,40 @@ const EVENT_TYPES: KoraEventType[] = [
   "invoice_funded",
   "invoice_repaid",
   "invoice_cancelled",
+  "yield_distributed",
 ];
 
 // ─── Cache invalidation ───────────────────────────────────────────────────────
+
+let _invoicesRef: Invoice[] | null = null;
+let _invoiceByTokenIdIndex: Map<string, Invoice> | null = null;
+
+function getMemoizedInvoiceByTokenId(invoices: Invoice[], tokenId: string): Invoice | undefined {
+  if (invoices !== _invoicesRef) {
+    _invoicesRef = invoices;
+    _invoiceByTokenIdIndex = new Map(invoices.map((invoice) => [invoice.tokenId, invoice]));
+  }
+  return _invoiceByTokenIdIndex?.get(tokenId);
+}
+
+/** @internal exported for tests */
+export function resolveInvoiceForEvent(
+  tokenId: string,
+  state: { invoicesByTokenId: Record<string, Invoice>; invoices: Invoice[] }
+): Invoice | undefined {
+  const direct = state.invoicesByTokenId[tokenId];
+  if (direct) return direct;
+  if (!tokenId) return undefined;
+  return getMemoizedInvoiceByTokenId(state.invoices, tokenId);
+}
 
 export function invalidateCachesForEvent(
   event: ContractEvent,
   queryClient: ReturnType<typeof useQueryClient>,
   updateInvoiceFunding: (id: string, newAmount: number) => void
 ) {
-  const { invoicesByTokenId } = useInvoiceStore.getState();
-  const invoice = Object.values(invoicesByTokenId).find(i => i.tokenId === event.tokenId) ||
-    useInvoiceStore.getState().invoices.find(i => i.tokenId === event.tokenId);
+  const state = useInvoiceStore.getState();
+  const invoice = resolveInvoiceForEvent(event.tokenId, state);
 
   if (!invoice) {
     // Fallback to invalidation if we don't have the invoice in store
@@ -58,6 +80,14 @@ export function invalidateCachesForEvent(
       queryKey: queryKeys.invoices.detail(event.tokenId),
     });
     queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
+    if (event.type === "yield_distributed") {
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          Array.isArray(query.queryKey) &&
+          query.queryKey[0] === "invoices" &&
+          query.queryKey[1] === "positions",
+      });
+    }
     return;
   }
 
@@ -172,6 +202,21 @@ export function invalidateCachesForEvent(
         queryKey: queryKeys.invoices.detail(event.tokenId),
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
+      break;
+
+    case "yield_distributed":
+      // Yield changes investor positions/portfolio totals; refresh position
+      // queries and invoice data so stale figures don't linger.
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.invoices.detail(event.tokenId),
+      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          Array.isArray(query.queryKey) &&
+          query.queryKey[0] === "invoices" &&
+          query.queryKey[1] === "positions",
+      });
       break;
   }
 }
@@ -300,6 +345,18 @@ export function useContractEvents(options: UseContractEventsOptions = {}) {
               <span className="font-semibold text-foreground">{t("invoiceCancelled")}</span>
               <span className="text-xs text-muted-foreground">
                 {t("invoiceCancelledDesc", { tokenId: event.tokenId })}
+              </span>
+            </div>,
+            { duration: 5000 }
+          );
+          break;
+
+        case "yield_distributed":
+          toast.success(
+            <div className="flex flex-col gap-0.5">
+              <span className="font-semibold text-foreground">{t("yieldDistributed")}</span>
+              <span className="text-xs text-muted-foreground">
+                {t("yieldDistributedDesc", { amount: amountStr, tokenId: event.tokenId })}
               </span>
             </div>,
             { duration: 5000 }

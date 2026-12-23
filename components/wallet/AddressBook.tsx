@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useWalletStore } from "@/store";
 import { isValidStellarAddress, truncateAddress } from "@/lib/utils";
 import { toast } from "sonner";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { buildLabelMessage, verifySignedLabel, isLabelVerified, type SignedLabel } from "@/store/walletStore";
 
 type AddressBookEntry = {
@@ -35,6 +36,8 @@ export function AddressBook({ onClose, onSelect }: { onClose?: () => void; onSel
   const [expanded, setExpanded] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [signingId, setSigningId] = useState<string | null>(null);
+  const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
+  const { copy, copied } = useCopyToClipboard();
 
   const addrInputRef = useRef<HTMLInputElement>(null);
   const editAddrInputRef = useRef<HTMLInputElement>(null);
@@ -206,20 +209,13 @@ export function AddressBook({ onClose, onSelect }: { onClose?: () => void; onSel
   };
 
   const copyAddress = async (address: string) => {
-    try {
-      await navigator.clipboard.writeText(address);
+    const ok = await copy(address);
+    if (ok) {
+      setCopiedAddress(address);
       toast.success(t("addressCopied"));
-    } catch {
-      // Fallback for older browsers
-      const textarea = document.createElement("textarea");
-      textarea.value = address;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textarea);
-      toast.success(t("addressCopied"));
+    } else {
+      setCopiedAddress(null);
+      toast.error(t("addressCopyFailed"));
     }
   };
 
@@ -409,8 +405,9 @@ export function AddressBook({ onClose, onSelect }: { onClose?: () => void; onSel
                   id="ab-label"
                   placeholder={t("labelPlaceholder")}
                   value={label}
-                  onChange={(e) => setLabel(e.target.value)}
+                  onChange={(e) => setLabel(e.target.value.slice(0, 64))}
                   onKeyDown={handleAddKeyDown}
+                  maxLength={64}
                 />
               </div>
               <Button type="submit" disabled={!addr} aria-label={t("addButton")}>
@@ -559,9 +556,10 @@ export function AddressBook({ onClose, onSelect }: { onClose?: () => void; onSel
                         <Input
                           id={`edit-label-${entry.id}`}
                           value={editLabel}
-                          onChange={(e) => setEditLabel(e.target.value)}
+                          onChange={(e) => setEditLabel(e.target.value.slice(0, 64))}
                           onKeyDown={handleEditKeyDown}
                           placeholder={t("labelPlaceholder")}
+                          maxLength={64}
                         />
                       </div>
                       <div className="flex items-center gap-1">
@@ -654,11 +652,19 @@ export function AddressBook({ onClose, onSelect }: { onClose?: () => void; onSel
                             <code className="text-xs text-muted-foreground">{truncateAddress(entry.address, 8)}</code>
                             <button
                               type="button"
-                              onClick={() => copyAddress(entry.address)}
+                              onClick={() => void copyAddress(entry.address)}
                               className="rounded p-0.5 text-muted-foreground/60 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                              aria-label={t("copyAddress", { address: entry.address })}
+                              aria-label={
+                                copied && copiedAddress === entry.address
+                                  ? t("addressCopied")
+                                  : t("copyAddress", { address: entry.address })
+                              }
                             >
-                              <Copy className="h-3 w-3" aria-hidden="true" />
+                              {copied && copiedAddress === entry.address ? (
+                                <Check className="h-3 w-3 text-emerald-500" aria-hidden="true" />
+                              ) : (
+                                <Copy className="h-3 w-3" aria-hidden="true" />
+                              )}
                             </button>
                           </div>
                           {expanded && (

@@ -26,6 +26,7 @@ import type {
 } from "@/lib/portfolioAllocation";
 import { BENCHMARK_DISCLOSURE, getBenchmarkConfig, type BenchmarkConfig } from "@/lib/benchmarks";
 import { TOOLTIP_STYLE } from "@/components/analytics/chartPrimitives";
+import { describeDistribution, describeSeries } from "@/lib/chartA11y";
 
 // ─── Code-splitting (Issue #1264) ────────────────────────────────────────────
 //
@@ -100,35 +101,6 @@ function ChartSkeleton({ height = 220 }: { height?: number }) {
 // aloud — into a single labelled node, which is the WAI-ARIA recommended
 // pattern for a data graphic with a text alternative.
 
-/** Render a time series as a sentence: title, point count, then every value. */
-function describeSeries<T extends object>(
-  title: string,
-  rows: T[],
-  labelKey: keyof T,
-  valueKey: keyof T,
-  format: (value: number) => string,
-  t: ReturnType<typeof useTranslations<"analytics">>,
-  formatLabel: (value: string) => string = (value) => value
-): string {
-  if (rows.length === 0) return t("chartA11y.empty", { title });
-  const points = rows
-    .map((row) => `${formatLabel(String(row[labelKey]))}: ${format(Number(row[valueKey]))}`)
-    .join(t("chartA11y.separator"));
-  return t("chartA11y.series", { title, count: rows.length, points });
-}
-
-/** Render a proportional breakdown as a sentence. */
-function describeDistribution(
-  title: string,
-  slices: Array<{ name: string; value: number }>,
-  format: (value: number) => string,
-  t: ReturnType<typeof useTranslations<"analytics">>
-): string {
-  if (slices.length === 0) return t("chartA11y.empty", { title });
-  const segments = slices.map((s) => t("chartA11y.segment", { name: s.name, value: format(s.value) })).join(t("chartA11y.separator"));
-  return t("chartA11y.distribution", { title, count: slices.length, segments });
-}
-
 /**
  * Wraps a chart in a single labelled node so assistive tech announces the
  * summary instead of walking the SVG's internals.
@@ -168,7 +140,7 @@ function ChartExportActions({
   if (!onCsv && !onPng) return null;
   return (
     <div
-      className="flex items-center gap-1"
+      className="flex shrink-0 items-center gap-1"
       role="group"
       aria-label={t("a11y.exportChartGroup", { chart: chartTitle })}
     >
@@ -323,7 +295,7 @@ export default function AnalyticsCharts({
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         {/* Portfolio Growth */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="text-base">{t("charts.titles.portfolio")}</CardTitle>
             {onExport && !hasChartExportActions && (
               <button
@@ -378,7 +350,7 @@ export default function AnalyticsCharts({
 
         {/* Yield */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="text-base">{t("charts.titles.yield")}</CardTitle>
             {onExport && !hasChartExportActions && (
               <button
@@ -435,7 +407,7 @@ export default function AnalyticsCharts({
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         {/* Risk Distribution */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="text-base">{t("charts.titles.risk")}</CardTitle>
             {onExport && !hasChartExportActions && (
               <button
@@ -485,7 +457,7 @@ export default function AnalyticsCharts({
 
         {/* Monthly Returns */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="text-base">{t("charts.titles.monthly")}</CardTitle>
             {onExport && !hasChartExportActions && (
               <button

@@ -199,7 +199,9 @@
     "presetImport": {
       "tooLarge": "La importación supera los {max} KiB. Elige un archivo más pequeño o pega menos texto.",
       "empty": "No hay nada que importar. Elige un archivo o pega el JSON de los preajustes exportados.",
-      "unreadable": "No se pudo leer el archivo. Vuelve a seleccionarlo."
+      "unreadable": "No se pudo leer el archivo. Vuelve a seleccionarlo.",
+      "pasteLabel": "Pegar JSON de preajustes",
+      "pastePlaceholder": "Pega el JSON de preajustes exportado y haz clic en \"Aplicar importación\""
     },
     "title": "Mercado de Facturas",
     "subtitle": "Descubriendo oportunidades...",
@@ -214,6 +216,7 @@
     },
     "shareFilters": "Compartir Filtros",
     "shareFiltersCopied": "Enlace de filtro copiado al portapapeles",
+    "shareFiltersCopyFailed": "No se pudo copiar el enlace de filtro",
     "exportCsv": "Exportar CSV",
     "exportCsvAria": "Exportar los resultados activos del mercado a CSV",
     "searchPlaceholder": "Buscar por deudor, número de factura o jurisdicción…",
@@ -715,7 +718,20 @@
   },
   "investorDashboard": {
     "positionReport": {
-      "printFailed": "No se pudo abrir el cuadro de impresión. Prueba con otro navegador."
+      "printFailed": "No se pudo abrir el cuadro de impresión. Prueba con otro navegador.",
+      "exportPdf": "Exportar como PDF",
+      "exportPdfLabel": "Exportar detalles de posición como PDF",
+      "loadingLabel": "Cargando detalles de posición",
+      "investedAmount": "Monto invertido",
+      "expectedReturn": "Retorno esperado",
+      "roi": "ROI",
+      "status": "Estado",
+      "investmentDate": "Fecha de inversión",
+      "maturityDate": "Fecha de vencimiento",
+      "debtor": "Deudor",
+      "amount": "Monto",
+      "apr": "TAE",
+      "yieldEarned": "Rendimiento obtenido"
     },
     "title": "Panel de Inversor",
     "subtitle": "Sigue tu portafolio de financiamiento de facturas",
@@ -1016,7 +1032,26 @@
         "return": "Retorno"
       },
       "exporting": "Exportando…",
-      "exportError": "No se pudo exportar {chart}. Inténtalo de nuevo."
+      "exportError": "No se pudo exportar {chart}. Inténtalo de nuevo.",
+      "portfolioGrowth": "Crecimiento de la cartera (USDC)",
+      "monthlyYield": "Rendimiento mensual obtenido (USDC)",
+      "riskDistribution": "Distribución del riesgo",
+      "monthlyReturn": "Tasa de retorno mensual (%)",
+      "noPositions": "Aún no hay posiciones para asignar",
+      "portfolioLabel": "Cartera",
+      "yieldLabel": "Rendimiento",
+      "allocationLabel": "Asignación",
+      "returnLabel": "Retorno",
+      "noAprDistribution": "No hay datos de distribución de APR disponibles",
+      "aprHistogramAriaLabel": "Histograma de distribución de APR",
+      "aprYieldRanges": "Rangos de rendimiento APR",
+      "invoiceCount": "{count, plural, one {# factura} other {# facturas}}",
+      "invoicesLabel": "Facturas",
+      "noRiskTierData": "No hay datos de nivel de riesgo disponibles",
+      "riskTierDistributionAriaLabel": "Distribución por nivel de riesgo",
+      "riskTierAllocation": "Asignación por nivel de riesgo",
+      "clickToFilter": "Haz clic para filtrar",
+      "filterByRiskTier": "Filtrar por nivel de riesgo {tier}"
     },
     "exportPortfolio": "Exportar CSV de Portafolio",
     "exportYield": "Exportar CSV de Rendimiento",
@@ -1226,7 +1261,12 @@
     "retryExhaustedDesc": "Esta transacción no pudo enviarse tras 5 intentos. Copia el XDR firmado para reenviarlo manualmente, o descártalo.",
     "copyXdrAriaLabel": "Copiar XDR firmado al portapapeles",
     "xdrCopied": "XDR firmado copiado al portapapeles",
-    "xdrCopyFailed": "No se pudo copiar el XDR"
+    "xdrCopyFailed": "No se pudo copiar el XDR",
+    "statusExpired": "Expirada",
+    "expiredResign": "Expirada: vuelve a firmar esta transacción antes de enviarla.",
+    "expiredToast": "Esta transacción firmada expiró. Por favor, vuelve a firmarla.",
+    "invalidXdr": "XDR firmado no válido: descártalo y vuelve a firmarlo.",
+    "invalidToast": "Esta transacción en cola no es válida. Por favor, descártala y vuelve a firmarla."
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -1331,6 +1371,7 @@
     "showingResults": "Mostrando {shown} de {total}",
     "savedContacts": "Contactos guardados",
     "addressCopied": "Dirección copiada al portapapeles",
+    "addressCopyFailed": "No se pudo copiar la dirección",
     "copyAddress": "Copiar dirección",
     "select": "Seleccionar",
     "selectContact": "Seleccionar {label}",
@@ -1385,7 +1426,10 @@
       "imported": "Preferencias importadas.",
       "importedWithSkipped": "Preferencias importadas. Libreta de direcciones: {added, plural, one {# entrada añadida} other {# entradas añadidas}}, {skipped, plural, one {# omitida} other {# omitidas}} (no válidas, duplicadas o por encima del límite de {max}).",
       "importedWithoutAddressBook": "Preferencias importadas, pero la libreta de direcciones de este archivo no es válida y se omitió.",
-      "importFailed": "No se pudo importar. Revisa el archivo y la frase de contraseña."
+      "importFailed": "No se pudo importar. Revisa el archivo y la frase de contraseña.",
+      "invalidFormat": "Esta no es una copia de seguridad válida de preferencias cifradas.",
+      "wrongPassphrase": "La frase de contraseña no es correcta.",
+      "corrupt": "La copia de seguridad cifrada está dañada o fue manipulada."
     },
     "notifications": {
       "sectionTitle": "Preferencias de Notificaciones",
@@ -1637,7 +1681,9 @@
     "copyAriaLabel": "Copiar",
     "copiedAriaLabel": "Copiado",
     "copyTooltip": "Copiar",
-    "copiedTooltip": "¡Copiado!"
+    "copiedTooltip": "¡Copiado!",
+    "copyErrorAriaLabel": "No se pudo copiar",
+    "copyErrorTooltip": "Error al copiar"
   },
   "contractEvents": {
     "invoiceFunded": "Factura Financiada",
@@ -1645,7 +1691,9 @@
     "invoiceRepaid": "Factura Pagada",
     "invoiceRepaidDesc": "La factura #{tokenId} ha sido completamente pagada",
     "invoiceCancelled": "Factura Cancelada",
-    "invoiceCancelledDesc": "La factura #{tokenId} ha sido cancelada"
+    "invoiceCancelledDesc": "La factura #{tokenId} ha sido cancelada",
+    "yieldDistributed": "Rendimiento Distribuido",
+    "yieldDistributedDesc": "{amount} de rendimiento distribuido · Factura #{tokenId}"
   },
   "fileInput": {
     "validating": "Validando PDF…",
@@ -1774,14 +1822,20 @@
   "vintageCohorts": {
     "title": "Cohortes por añada",
     "subtitle": "Posiciones agrupadas por el mes en que se financiaron.",
+    "caption": "Rendimiento de cohortes por añada según mes de financiación",
     "month": "Añada",
     "positions": "Posiciones",
     "invested": "Invertido",
     "weightedApr": "TAE ponderada",
     "defaultRate": "Tasa de impago",
     "empty": "Ninguna posición financiada este mes",
+    "emptyRowLabel": "Ninguna posición financiada en {month}",
     "noData": "Aún no hay posiciones financiadas para agrupar.",
-    "export": "Exportar cohortes"
+    "export": "Exportar cohortes",
+    "exportLabel": "Exportar cohortes por añada como CSV",
+    "weightedAprLabel": "TAE ponderada: {value}",
+    "weightedAprUnavailable": "TAE ponderada: no disponible",
+    "defaultRateLabel": "Tasa de impago: {value}"
   },
   "secondary": {
     "filters": {
@@ -1987,6 +2041,10 @@
     }
   },
   "ui": {
+    "numberInput": {
+      "increment": "Incrementar valor",
+      "decrement": "Disminuir valor"
+    },
     "select": {
       "loading": "Cargando opciones…",
       "optionsLoaded": "{count, plural, =0 {No hay opciones disponibles} one {# opción disponible} other {# opciones disponibles}}",

@@ -199,7 +199,9 @@
     "presetImport": {
       "tooLarge": "A importação é maior que {max} KiB. Escolha um arquivo menor ou cole menos texto.",
       "empty": "Nada para importar. Escolha um arquivo ou cole o JSON das predefinições exportadas.",
-      "unreadable": "Não foi possível ler o arquivo. Tente selecioná-lo novamente."
+      "unreadable": "Não foi possível ler o arquivo. Tente selecioná-lo novamente.",
+      "pasteLabel": "Colar JSON de predefinições",
+      "pastePlaceholder": "Cole o JSON de predefinições exportado e clique em \"Aplicar importação\""
     },
     "title": "Mercado de Faturas",
     "subtitle": "Descobrindo oportunidades...",
@@ -214,6 +216,7 @@
     },
     "shareFilters": "Compartilhar Filtros",
     "shareFiltersCopied": "Link do filtro copiado para a área de transferência",
+    "shareFiltersCopyFailed": "Não foi possível copiar o link do filtro",
     "exportCsv": "Exportar CSV",
     "exportCsvAria": "Exportar os resultados ativos do mercado para CSV",
     "searchPlaceholder": "Buscar por devedor, número de fatura ou jurisdição…",
@@ -715,7 +718,20 @@
   },
   "investorDashboard": {
     "positionReport": {
-      "printFailed": "Não foi possível abrir a janela de impressão. Tente outro navegador."
+      "printFailed": "Não foi possível abrir a janela de impressão. Tente outro navegador.",
+      "exportPdf": "Exportar como PDF",
+      "exportPdfLabel": "Exportar detalhes da posição como PDF",
+      "loadingLabel": "Carregando detalhes da posição",
+      "investedAmount": "Valor investido",
+      "expectedReturn": "Retorno esperado",
+      "roi": "ROI",
+      "status": "Status",
+      "investmentDate": "Data do investimento",
+      "maturityDate": "Data de vencimento",
+      "debtor": "Devedor",
+      "amount": "Valor",
+      "apr": "TAE",
+      "yieldEarned": "Rendimento obtido"
     },
     "title": "Painel do Investidor",
     "subtitle": "Acompanhe sua carteira de financiamento de faturas",
@@ -1016,7 +1032,26 @@
         "return": "Retorno"
       },
       "exporting": "Exportando…",
-      "exportError": "Não foi possível exportar {chart}. Tente novamente."
+      "exportError": "Não foi possível exportar {chart}. Tente novamente.",
+      "portfolioGrowth": "Crescimento da carteira (USDC)",
+      "monthlyYield": "Rendimento mensal obtido (USDC)",
+      "riskDistribution": "Distribuição de risco",
+      "monthlyReturn": "Taxa de retorno mensal (%)",
+      "noPositions": "Nenhuma posição para alocar ainda",
+      "portfolioLabel": "Carteira",
+      "yieldLabel": "Rendimento",
+      "allocationLabel": "Alocação",
+      "returnLabel": "Retorno",
+      "noAprDistribution": "Sem dados de distribuição de APR disponíveis",
+      "aprHistogramAriaLabel": "Histograma de distribuição de APR",
+      "aprYieldRanges": "Faixas de rendimento APR",
+      "invoiceCount": "{count, plural, one {# fatura} other {# faturas}}",
+      "invoicesLabel": "Faturas",
+      "noRiskTierData": "Sem dados de nível de risco disponíveis",
+      "riskTierDistributionAriaLabel": "Distribuição por nível de risco",
+      "riskTierAllocation": "Alocação por nível de risco",
+      "clickToFilter": "Clique para filtrar",
+      "filterByRiskTier": "Filtrar por nível de risco {tier}"
     },
     "exportPortfolio": "Exportar CSV da Carteira",
     "exportYield": "Exportar CSV de Rendimentos",
@@ -1062,11 +1097,6 @@
       "filterJurisdiction": "Filtrar por jurisdição",
       "filterCategory": "Filtrar por categoria",
       "clearFilters": "Limpar todos os filtros",
-      "filterChips": "Filtros ativos",
-      "filterChip": "Filtro {label}",
-      "removeFilterChip": "Remover filtro {label}",
-      "filterChipRemoved": "Filtro {label} removido",
-      "filterChipHint": "Use as setas para navegar entre os filtros, Enter para editar e Delete ou Backspace para remover.",
       "exportPortfolio": "Exportar dados da carteira",
       "exportYield": "Exportar dados de rendimento",
       "exportRisk": "Exportar dados de risco",
@@ -1231,7 +1261,12 @@
     "retryExhaustedDesc": "Esta transação não pôde ser enviada após 5 tentativas. Copie o XDR assinado para reenviar manualmente ou descarte-o.",
     "copyXdrAriaLabel": "Copiar XDR assinado para a área de transferência",
     "xdrCopied": "XDR assinado copiado para a área de transferência",
-    "xdrCopyFailed": "Falha ao copiar o XDR"
+    "xdrCopyFailed": "Falha ao copiar o XDR",
+    "statusExpired": "Expirada",
+    "expiredResign": "Expirada — assine novamente esta transação antes de enviar.",
+    "expiredToast": "Esta transação assinada expirou. Assine novamente.",
+    "invalidXdr": "XDR assinado inválido — descarte e assine novamente.",
+    "invalidToast": "Esta transação na fila é inválida. Descarte e assine novamente."
   },
   "notFound": {
     "title": "Página não encontrada",
@@ -1336,6 +1371,7 @@
     "showingResults": "Mostrando {shown} de {total}",
     "savedContacts": "Contatos salvos",
     "addressCopied": "Endereço copiado para a área de transferência",
+    "addressCopyFailed": "Não foi possível copiar o endereço",
     "copyAddress": "Copiar endereço",
     "select": "Selecionar",
     "selectContact": "Selecionar {label}",
@@ -1390,7 +1426,10 @@
       "imported": "Preferências importadas.",
       "importedWithSkipped": "Preferências importadas. Catálogo de endereços: {added, plural, one {# entrada adicionada} other {# entradas adicionadas}}, {skipped, plural, one {# ignorada} other {# ignoradas}} (inválidas, duplicadas ou acima do limite de {max}).",
       "importedWithoutAddressBook": "Preferências importadas, mas o catálogo de endereços deste arquivo é inválido e foi ignorado.",
-      "importFailed": "Não foi possível importar. Verifique o arquivo e a senha."
+      "importFailed": "Não foi possível importar. Verifique o arquivo e a senha.",
+      "invalidFormat": "Este não é um backup válido de preferências criptografadas.",
+      "wrongPassphrase": "A senha está incorreta.",
+      "corrupt": "O backup criptografado está danificado ou foi adulterado."
     },
     "notifications": {
       "sectionTitle": "Preferências de Notificação",
@@ -1592,15 +1631,7 @@
     "onChainWarning": "Esta ação é registrada na blockchain e não pode ser revertida.",
     "goBack": "Voltar",
     "confirm": "Confirmar",
-    "processing": "Processando…",
-    "illegalTransitionTitle": "Transição de status não permitida",
-    "illegalTransitionBody": "A fatura {invoiceNumber} não pode passar de {from} para {to}.",
-    "illegalTransitionSupportCode": "Código de suporte: {code}",
-    "illegalTransitionHint": "Informe este código ao suporte para que possamos ajudar mais rápido.",
-    "copySupportCode": "Copiar código de suporte",
-    "supportCodeCopied": "Código de suporte copiado",
-    "supportCodeCopyFailed": "Não foi possível copiar o código de suporte",
-    "dismiss": "Fechar"
+    "processing": "Processando…"
   },
   "batchToolbar": {
     "invoicesSelected": "{count} Faturas Selecionadas",
@@ -1650,7 +1681,9 @@
     "copyAriaLabel": "Copiar",
     "copiedAriaLabel": "Copiado",
     "copyTooltip": "Copiar",
-    "copiedTooltip": "Copiado!"
+    "copiedTooltip": "Copiado!",
+    "copyErrorAriaLabel": "Falha ao copiar",
+    "copyErrorTooltip": "Falha ao copiar"
   },
   "contractEvents": {
     "invoiceFunded": "Fatura Financiada",
@@ -1658,7 +1691,9 @@
     "invoiceRepaid": "Fatura Reembolsada",
     "invoiceRepaidDesc": "A fatura #{tokenId} foi totalmente reembolsada",
     "invoiceCancelled": "Fatura Cancelada",
-    "invoiceCancelledDesc": "A fatura #{tokenId} foi cancelada"
+    "invoiceCancelledDesc": "A fatura #{tokenId} foi cancelada",
+    "yieldDistributed": "Rendimento Distribuído",
+    "yieldDistributedDesc": "{amount} de rendimento distribuído · Fatura #{tokenId}"
   },
   "fileInput": {
     "validating": "Validando PDF…",
@@ -1787,14 +1822,20 @@
   "vintageCohorts": {
     "title": "Safras por mês",
     "subtitle": "Posições agrupadas pelo mês em que foram financiadas.",
+    "caption": "Desempenho das safras por mês de financiamento",
     "month": "Safra",
     "positions": "Posições",
     "invested": "Investido",
     "weightedApr": "APR ponderada",
     "defaultRate": "Taxa de inadimplência",
     "empty": "Nenhuma posição financiada neste mês",
+    "emptyRowLabel": "Nenhuma posição financiada em {month}",
     "noData": "Ainda não há posições financiadas para agrupar.",
-    "export": "Exportar safras"
+    "export": "Exportar safras",
+    "exportLabel": "Exportar safras por mês como CSV",
+    "weightedAprLabel": "APR ponderada: {value}",
+    "weightedAprUnavailable": "APR ponderada: indisponível",
+    "defaultRateLabel": "Taxa de inadimplência: {value}"
   },
   "secondary": {
     "filters": {
@@ -2000,6 +2041,10 @@
     }
   },
   "ui": {
+    "numberInput": {
+      "increment": "Aumentar valor",
+      "decrement": "Diminuir valor"
+    },
     "select": {
       "loading": "Carregando opções…",
       "optionsLoaded": "{count, plural, =0 {Nenhuma opção disponível} one {# opção disponível} other {# opções disponíveis}}",

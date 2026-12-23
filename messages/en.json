@@ -199,7 +199,9 @@
     "presetImport": {
       "tooLarge": "The import is larger than {max} KiB. Choose a smaller file or paste less text.",
       "empty": "Nothing to import. Choose a file or paste exported preset JSON.",
-      "unreadable": "The file could not be read. Try choosing it again."
+      "unreadable": "The file could not be read. Try choosing it again.",
+      "pasteLabel": "Paste preset JSON",
+      "pastePlaceholder": "Paste exported preset JSON, then click \"Apply import\""
     },
     "title": "Invoice Marketplace",
     "subtitle": "Discovering deals...",
@@ -214,6 +216,7 @@
     },
     "shareFilters": "Share Filters",
     "shareFiltersCopied": "Filter link copied to clipboard",
+    "shareFiltersCopyFailed": "Unable to copy filter link",
     "exportCsv": "Export CSV",
     "exportCsvAria": "Export active marketplace results to CSV",
     "searchPlaceholder": "Search by debtor, invoice number, or jurisdiction…",
@@ -715,7 +718,20 @@
   },
   "investorDashboard": {
     "positionReport": {
-      "printFailed": "Couldn't open the print dialog. Try another browser."
+      "printFailed": "Couldn't open the print dialog. Try another browser.",
+      "exportPdf": "Export as PDF",
+      "exportPdfLabel": "Export position details as PDF",
+      "loadingLabel": "Loading position details",
+      "investedAmount": "Invested Amount",
+      "expectedReturn": "Expected Return",
+      "roi": "ROI",
+      "status": "Status",
+      "investmentDate": "Investment Date",
+      "maturityDate": "Maturity Date",
+      "debtor": "Debtor",
+      "amount": "Amount",
+      "apr": "APR",
+      "yieldEarned": "Yield Earned"
     },
     "title": "Investor Dashboard",
     "subtitle": "Track your invoice financing portfolio",
@@ -1016,7 +1032,26 @@
         "return": "Return"
       },
       "exporting": "Exporting…",
-      "exportError": "Could not export {chart}. Please try again."
+      "exportError": "Could not export {chart}. Please try again.",
+      "portfolioGrowth": "Portfolio Growth (USDC)",
+      "monthlyYield": "Monthly Yield Earned (USDC)",
+      "riskDistribution": "Risk Distribution",
+      "monthlyReturn": "Monthly Return Rate (%)",
+      "noPositions": "No positions to allocate yet",
+      "portfolioLabel": "Portfolio",
+      "yieldLabel": "Yield",
+      "allocationLabel": "Allocation",
+      "returnLabel": "Return",
+      "noAprDistribution": "No APR distribution data available",
+      "aprHistogramAriaLabel": "APR Distribution Histogram",
+      "aprYieldRanges": "APR Yield Ranges",
+      "invoiceCount": "{count, plural, one {# invoice} other {# invoices}}",
+      "invoicesLabel": "Invoices",
+      "noRiskTierData": "No Risk Tier data available",
+      "riskTierDistributionAriaLabel": "Risk Tier Distribution",
+      "riskTierAllocation": "Risk Tier Allocation",
+      "clickToFilter": "Click to filter",
+      "filterByRiskTier": "Filter by Risk Tier {tier}"
     },
     "exportPortfolio": "Export Portfolio CSV",
     "exportYield": "Export Yield CSV",
@@ -1226,7 +1261,12 @@
     "retryExhaustedDesc": "This transaction could not be submitted after 5 attempts. Copy the signed XDR to resubmit manually, or discard it.",
     "copyXdrAriaLabel": "Copy signed XDR to clipboard",
     "xdrCopied": "Signed XDR copied to clipboard",
-    "xdrCopyFailed": "Failed to copy XDR"
+    "xdrCopyFailed": "Failed to copy XDR",
+    "statusExpired": "Expired",
+    "expiredResign": "Expired — re-sign this transaction before submitting.",
+    "expiredToast": "This signed transaction expired. Please re-sign it.",
+    "invalidXdr": "Invalid signed XDR — discard and re-sign.",
+    "invalidToast": "This queued transaction is invalid. Please discard and re-sign it."
   },
   "notFound": {
     "title": "Page not found",
@@ -1331,6 +1371,7 @@
     "showingResults": "Showing {shown} of {total}",
     "savedContacts": "Saved contacts",
     "addressCopied": "Address copied to clipboard",
+    "addressCopyFailed": "Unable to copy address",
     "copyAddress": "Copy address",
     "select": "Select",
     "selectContact": "Select {label}",
@@ -1385,7 +1426,10 @@
       "imported": "Preferences imported.",
       "importedWithSkipped": "Preferences imported. Address book: {added, plural, one {# entry added} other {# entries added}}, {skipped, plural, one {# skipped} other {# skipped}} (invalid, duplicate, or over the limit of {max}).",
       "importedWithoutAddressBook": "Preferences imported, but the address book in this file is invalid and was skipped.",
-      "importFailed": "Couldn't import. Check the file and passphrase."
+      "importFailed": "Couldn't import. Check the file and passphrase.",
+      "invalidFormat": "This is not a valid encrypted preferences backup.",
+      "wrongPassphrase": "The passphrase is incorrect.",
+      "corrupt": "The encrypted backup is damaged or tampered with."
     },
     "notifications": {
       "sectionTitle": "Notification Preferences",
@@ -1619,7 +1663,9 @@
     "copyAriaLabel": "Copy",
     "copiedAriaLabel": "Copied",
     "copyTooltip": "Copy",
-    "copiedTooltip": "Copied!"
+    "copiedTooltip": "Copied!",
+    "copyErrorAriaLabel": "Failed to copy",
+    "copyErrorTooltip": "Copy failed"
   },
   "contractEvents": {
     "invoiceFunded": "Invoice Funded",
@@ -1627,7 +1673,9 @@
     "invoiceRepaid": "Invoice Repaid",
     "invoiceRepaidDesc": "Invoice #{tokenId} has been fully repaid",
     "invoiceCancelled": "Invoice Cancelled",
-    "invoiceCancelledDesc": "Invoice #{tokenId} has been cancelled"
+    "invoiceCancelledDesc": "Invoice #{tokenId} has been cancelled",
+    "yieldDistributed": "Yield Distributed",
+    "yieldDistributedDesc": "{amount} yield distributed · Invoice #{tokenId}"
   },
   "fileInput": {
     "validating": "Validating PDF…",
@@ -1756,14 +1804,20 @@
   "vintageCohorts": {
     "title": "Vintage cohorts",
     "subtitle": "Positions grouped by the month they were funded.",
+    "caption": "Vintage cohort performance by funding month",
     "month": "Vintage",
     "positions": "Positions",
     "invested": "Invested",
     "weightedApr": "Weighted APR",
     "defaultRate": "Default rate",
     "empty": "No positions funded this month",
+    "emptyRowLabel": "No positions funded in {month}",
     "noData": "No funded positions to group yet.",
-    "export": "Export cohorts"
+    "export": "Export cohorts",
+    "exportLabel": "Export vintage cohorts as CSV",
+    "weightedAprLabel": "Weighted APR: {value}",
+    "weightedAprUnavailable": "Weighted APR: unavailable",
+    "defaultRateLabel": "Default rate: {value}"
   },
   "secondary": {
     "filters": {
@@ -1987,6 +2041,10 @@
     }
   },
   "ui": {
+    "numberInput": {
+      "increment": "Increment value",
+      "decrement": "Decrement value"
+    },
     "select": {
       "loading": "Loading options…",
       "optionsLoaded": "{count, plural, =0 {No options available} one {# option available} other {# options available}}",
