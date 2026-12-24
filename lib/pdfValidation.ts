@@ -23,7 +23,7 @@ export class InvalidPdfError extends Error {
  * Machine-readable reason codes for file-input validation failures.
  * Consumers map these to localized messages via the i18n system.
  */
-export type PdfValidationErrorCode = "empty" | "invalidType" | "invalidHeader";
+export type PdfValidationErrorCode = "empty" | "invalidType" | "invalidHeader" | "tooLarge";
 
 export class PdfValidationError extends Error {
   readonly code: PdfValidationErrorCode;
@@ -184,9 +184,9 @@ export async function assertPdfMagicBytes(
 
 /**
  * Validates an invoice attachment file and returns a machine-readable error code
- * (or null when valid). Distinguishes empty files, wrong MIME/extension, and
- * files that fail the %PDF- magic-byte check so the UI can show a clear,
- * localized message for each case.
+ * (or null when valid). Distinguishes empty files, wrong MIME/extension, files that
+ * are too large, and files that fail the %PDF- magic-byte check so the UI can show
+ * a clear, localized message for each case.
  */
 export async function validateInvoiceAttachment(
   file: File | Blob | null | undefined,
@@ -210,6 +210,15 @@ export async function validateInvoiceAttachment(
   if (!hasPdfExtension && !hasPdfMime) {
     reportProgress(options, 100);
     return "invalidType";
+  }
+
+  reportProgress(options, 15);
+
+  // Check file size before reading magic bytes (avoid expensive reads for large files)
+  const { MAX_INVOICE_PDF_BYTES } = await import("@/lib/validations/upload");
+  if (file.size > MAX_INVOICE_PDF_BYTES) {
+    reportProgress(options, 100);
+    return "tooLarge";
   }
 
   reportProgress(options, 25);
