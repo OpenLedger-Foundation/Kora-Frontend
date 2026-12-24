@@ -690,19 +690,19 @@
     },
     "discountRateDesc": "الخصم المقدم للمستثمرين. يجذب السعر الأعلى تمويلًا أسرع لكنه يزيد تكلفة التمويل.",
     "kybGate": {
-      "title": "Business Verification Required",
-      "subtitleNone": "To mint an invoice on Kora, your SME account must complete KYB verification. The process takes about 2 minutes.",
-      "subtitlePending": "Your verification documents are under review. We'll automatically continue once approved — this page will refresh for you.",
-      "subtitleRejected": "Your previous verification attempt was unsuccessful. Please re-submit with a clear, uncropped document.",
-      "ctaNone": "Start Verification",
-      "ctaRejected": "Re-verify Business",
-      "ctaPending": "Checking verification status…",
-      "backToWizard": "Go Back",
-      "whatYouNeed": "What you will need:",
-      "needIdDoc": "Government-issued ID or business registration document",
-      "needProofAddress": "Proof of business address",
-      "needTime": "Takes approximately 2 minutes",
-      "complianceNote": "Verification is powered by Synaps and required under global AML/KYB compliance standards."
+      "title": "التحقق التجاري مطلوب",
+      "subtitleNone": "لسك فاتورة على Kora، يجب أن يُكمل حساب شركتك الصغيرة أو المتوسطة التحقق التجاري (KYB). تستغرق العملية حوالي دقيقتين.",
+      "subtitlePending": "مستندات التحقق الخاصة بك قيد المراجعة. سنستمر تلقائيًا بمجرد الموافقة عليها — ستتحدث هذه الصفحة تلقائيًا.",
+      "subtitleRejected": "لم تنجح محاولة التحقق السابقة. يرجى إعادة الإرسال بمستند واضح وغير مقصوص.",
+      "ctaNone": "بدء التحقق",
+      "ctaRejected": "إعادة التحقق من النشاط التجاري",
+      "ctaPending": "جارٍ التحقق من حالة المراجعة…",
+      "backToWizard": "العودة",
+      "whatYouNeed": "ما الذي ستحتاج إليه:",
+      "needIdDoc": "بطاقة هوية حكومية أو مستند السجل التجاري",
+      "needProofAddress": "إثبات عنوان النشاط التجاري",
+      "needTime": "يستغرق حوالي دقيقتين",
+      "complianceNote": "يتم التحقق عبر Synaps وهو مطلوب بموجب معايير الامتثال العالمية لمكافحة غسل الأموال والتحقق التجاري (AML/KYB)."
     },
     "draftRecovery": {
       "title": "لديك مسودة فاتورة غير مكتملة",
@@ -1623,13 +1623,7 @@
     "pageSme": "فواتيري",
     "pageTransactions": "سجل المعاملات",
     "pageAnalytics": "التحليلات",
-    "synonyms": [
-      "ربط المحفظة",
-      "إنشاء فاتورة",
-      "فصل المحفظة",
-      "اختصارات",
-      "اختصارات لوحة المفاتيح"
-    ]
+    "synonyms": ["ربط المحفظة", "إنشاء فاتورة", "فصل المحفظة", "اختصارات", "اختصارات لوحة المفاتيح"]
   },
   "feedback": {
     "sendFeedback": "إرسال ملاحظات",
