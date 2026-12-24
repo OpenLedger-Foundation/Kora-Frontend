@@ -16,8 +16,9 @@
  */
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
-import { ShieldCheck, ShieldAlert, Shield, Loader2, ArrowLeft, ArrowRight } from "lucide-react";
+import { ShieldAlert, Shield, Loader2, ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SynapsKycModal } from "@/components/wallet/SynapsKycModal";
 import { useWalletKycStatus } from "@/store/walletStore";
@@ -32,6 +33,7 @@ interface KybGateScreenProps {
 }
 
 export function KybGateScreen({ onVerified, onBack }: KybGateScreenProps) {
+  const t = useTranslations("createInvoice.kybGate");
   const kycStatus = useWalletKycStatus();
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -68,7 +70,7 @@ export function KybGateScreen({ onVerified, onBack }: KybGateScreenProps) {
         data-testid="kyb-gate-screen"
       >
         {/* Ambient glow */}
-        <div className="pointer-events-none absolute -right-24 -top-24 h-48 w-48 rounded-full bg-kora-500/8 blur-3xl" />
+        <div className="bg-kora-500/8 pointer-events-none absolute -right-24 -top-24 h-48 w-48 rounded-full blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -left-24 h-48 w-48 rounded-full bg-amber-500/5 blur-3xl" />
 
         {/* Icon */}
@@ -93,18 +95,13 @@ export function KybGateScreen({ onVerified, onBack }: KybGateScreenProps) {
         </motion.div>
 
         {/* Heading */}
-        <h2 className="text-2xl font-extrabold tracking-tight text-zinc-100">
-          Business Verification Required
-        </h2>
+        <h2 className="text-2xl font-extrabold tracking-tight text-zinc-100">{t("title")}</h2>
 
         {/* Status-specific subtitle */}
-        <p className="mt-3 text-sm leading-relaxed text-zinc-400 max-w-sm mx-auto">
-          {isNone &&
-            "To mint an invoice on Kora, your SME account must complete KYB verification. The process takes about 2 minutes."}
-          {isPending &&
-            "Your verification documents are under review. We'll automatically continue once approved — this page will refresh for you."}
-          {isRejected &&
-            "Your previous verification attempt was unsuccessful. Please re-submit with a clear, uncropped document."}
+        <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-zinc-400">
+          {isNone && t("subtitleNone")}
+          {isPending && t("subtitlePending")}
+          {isRejected && t("subtitleRejected")}
         </p>
 
         {/* Status badge */}
@@ -114,19 +111,25 @@ export function KybGateScreen({ onVerified, onBack }: KybGateScreenProps) {
             aria-live="polite"
             data-testid="kyb-pending-badge"
           >
-            <span className="h-1.5 w-1.5 animate-ping rounded-full bg-amber-400" aria-hidden="true" />
-            Checking verification status…
+            <span
+              className="h-1.5 w-1.5 animate-ping rounded-full bg-amber-400"
+              aria-hidden="true"
+            />
+            {t("ctaPending")}
           </div>
         )}
 
         {/* Info card */}
         {!isPending && (
-          <div className="mt-6 rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-5 text-left space-y-2">
-            <p className="text-xs font-semibold text-zinc-300">What you will need:</p>
-            <ul className="space-y-1.5 text-xs text-zinc-400 list-disc list-inside">
-              <li>Government-issued ID or business registration document</li>
-              <li>Proof of business address</li>
-              <li>Takes approximately 2 minutes</li>
+          <div
+            className="mt-6 space-y-2 rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-5 text-start"
+            data-testid="kyb-requirements-card"
+          >
+            <p className="text-xs font-semibold text-zinc-300">{t("whatYouNeed")}</p>
+            <ul className="list-inside list-disc space-y-1.5 text-xs text-zinc-400">
+              <li>{t("needIdDoc")}</li>
+              <li>{t("needProofAddress")}</li>
+              <li>{t("needTime")}</li>
             </ul>
           </div>
         )}
@@ -140,26 +143,26 @@ export function KybGateScreen({ onVerified, onBack }: KybGateScreenProps) {
             className="flex items-center gap-1.5"
             data-testid="kyb-gate-back"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Go Back
+            <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+            {t("backToWizard")}
           </Button>
 
           {(isNone || isRejected) && (
             <Button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="flex items-center gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/15"
+              className="flex items-center gap-1.5 bg-primary text-primary-foreground shadow-lg shadow-primary/15 hover:bg-primary/90"
               data-testid="kyb-gate-cta"
             >
-              {isRejected ? "Re-verify Business" : "Start Verification"}
-              <ArrowRight className="h-4 w-4" />
+              {isRejected ? t("ctaRejected") : t("ctaNone")}
+              <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             </Button>
           )}
         </div>
 
         {/* Compliance footnote */}
-        <p className="mt-6 text-[11px] text-zinc-400 leading-relaxed max-w-xs mx-auto">
-          Verification is powered by Synaps and required under global AML/KYB compliance standards.
+        <p className="mx-auto mt-6 max-w-xs text-[11px] leading-relaxed text-zinc-400">
+          {t("complianceNote")}
         </p>
       </motion.div>
 
