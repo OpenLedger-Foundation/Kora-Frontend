@@ -4,13 +4,13 @@ Project documentation lives here. GitHub-facing files (`CONTRIBUTING.md`, `SECUR
 
 ## Guides
 
-| Document                                  | Description                                                          |
-| ----------------------------------------- | -------------------------------------------------------------------- |
-| [Architecture](./architecture.md)         | Layer breakdown, data flow, wallet/contract/IPFS, Redis migration   |
-| [Design System](./design-system.md)       | Semantic tokens, theming, and UI primitives                          |
-| [Feature Flags](./feature-flags.md)       | All `NEXT_PUBLIC_ENABLE_*` flags, defaults, and local override paths |
-| [Debtor Privacy](./debtor-privacy.md)     | Debtor display rules and privacy constraints                         |
-| [Analytics Events](./analytics-events.md) | Marketplace analytics event schema (no PII)                          |
+| Document                                        | Description                                                                                       |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [Architecture](./architecture.md)               | Layer breakdown, data flow, wallet/contract/IPFS, Redis migration                                 |
+| [Design System](./design-system.md)             | Semantic tokens, theming, and UI primitives                                                       |
+| [Feature Flags](./feature-flags.md)             | All `NEXT_PUBLIC_ENABLE_*` flags, defaults, and local override paths                              |
+| [Debtor Privacy](./debtor-privacy.md)           | Debtor display rules and privacy constraints                                                      |
+| [Analytics Events](./analytics-events.md)       | Marketplace analytics event schema (no PII)                                                       |
 | [Testnet Nightly E2E](./testnet-nightly-e2e.md) | Opt-in live-testnet suites, real Freighter extension, CI secrets, nightly console-error assertion |
 
 ## Nightly console-error assertion
@@ -110,6 +110,10 @@ Supporting fixes required by these audits:
 
 `components/invoice/RepaymentTimeline.tsx` resolves all milestone labels, day-left counts, status badges, progress labels, and the today marker through the top-level `repaymentTimeline` namespace in `en`/`es`/`ar`/`pt-BR`. The progress bar exposes `role="progressbar"` with clamped `aria-valuenow` (0–100), and invalid or inverted dates render safely (`0%`/`100%`) without `NaN` output. `components/invoice/__tests__/RepaymentTimeline.test.tsx` pins funded, in-progress, overdue, repaid, invalid-date, clamping, and localized states with fake timers.
 
+## InvoiceMetadataViewer localization (issue #1385)
+
+`components/invoice/InvoiceMetadataViewer.tsx` sources all verification banners, schema badges, ledger/IPFS/detail field labels, hidden-identity placeholders, and raw JSON controls from `invoiceDetail.metadata` across `en`, `es`, `ar`, and `pt-BR`. The viewer sets `dir="rtl"` for Arabic while keeping hashes, addresses, timestamps, and raw JSON `dir="ltr"`, fails closed with `InvoiceMetadataConfigError` / `role="alert"` on missing or empty metadata configuration or degraded IPFS verification, redacts anonymized debtor PII inside the raw JSON view, and safely renders unknown metadata keys as plain text. Coverage lives in `components/invoice/__tests__/InvoiceMetadataViewer.test.tsx`.
+
 ## Reduced-motion behavior
 
 The data table sticky header respects `prefers-reduced-motion` through
@@ -162,10 +166,10 @@ writing one-off tests so the suite stays exhaustive.
 Any flag introduced alongside the behavior notes above must be documented in
 [Feature Flags](./feature-flags.md) with its safe default. Current additions:
 
-| Flag | Default | Purpose |
-| --- | --- | --- |
-| `NEXT_PUBLIC_ENABLE_MATURITY_REMINDER_QUIET_HOURS` | `false` | Enables the quiet-hours preference UI and deferral logic for maturity reminders. When unset or `false`, reminders ignore quiet hours. |
-| `NEXT_PUBLIC_ENABLE_INVOICE_TRANSITION_SUPPORT_CODES` | `true` | Shows the stable support code in the illegal-transition toast. Defaults to on; setting `false` hides the code but keeps the localized message. |
+| Flag                                                  | Default | Purpose                                                                                                                                        |
+| ----------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_ENABLE_MATURITY_REMINDER_QUIET_HOURS`    | `false` | Enables the quiet-hours preference UI and deferral logic for maturity reminders. When unset or `false`, reminders ignore quiet hours.          |
+| `NEXT_PUBLIC_ENABLE_INVOICE_TRANSITION_SUPPORT_CODES` | `true`  | Shows the stable support code in the illegal-transition toast. Defaults to on; setting `false` hides the code but keeps the localized message. |
 
 Both flags are read at build time via `NEXT_PUBLIC_*` and default to the safe
 value when missing, so a misconfigured environment degrades to existing
@@ -233,16 +237,16 @@ When adding user-visible release notes for the app UI, update `public/CHANGELOG.
 
 ### Which file do I edit?
 
-| Your change | Edit `public/CHANGELOG.md` | Edit root `CHANGELOG.md` |
-|---|---|---|
-| Users will notice it in the app | ✅ | ❌ never by hand |
-| Refactor, test, CI, or docs only | ❌ | ❌ |
-| Anything at all | — | ❌ semantic-release writes it |
+| Your change                      | Edit `public/CHANGELOG.md` | Edit root `CHANGELOG.md`      |
+| -------------------------------- | -------------------------- | ----------------------------- |
+| Users will notice it in the app  | ✅                         | ❌ never by hand              |
+| Refactor, test, CI, or docs only | ❌                         | ❌                            |
+| Anything at all                  | —                          | ❌ semantic-release writes it |
 
 The root file is generated from commit messages on every release. Editing it by
 hand is not "also updating the changelog" — it is a conflict waiting for the
 next release commit to overwrite it. Write a good Conventional Commit message
-instead; that *is* how you edit the root changelog.
+instead; that _is_ how you edit the root changelog.
 
 ### Worked example
 
@@ -255,6 +259,7 @@ it belongs in `public/CHANGELOG.md` under `[Unreleased]`.
 ## [Unreleased]
 
 ### Added
+
 - Command palette (Cmd/Ctrl+K) with invoice search, page navigation, and action commands.
 ```
 
@@ -264,6 +269,7 @@ it belongs in `public/CHANGELOG.md` under `[Unreleased]`.
 ## [Unreleased]
 
 ### Added
+
 - Command palette (Cmd/Ctrl+K) with invoice search, page navigation, and action commands.
 - Export investor positions to CSV from the dashboard toolbar.
 ```
